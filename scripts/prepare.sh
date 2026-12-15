@@ -13,6 +13,14 @@ public class MainActivity extends BridgeActivity {
   @Override public void onCreate(Bundle b) { registerPlugin(FXPlugin.class); super.onCreate(b); }
 }
 J
+cat > $D/PickerActivity.java <<'J'
+package com.jeff.filex;
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+public class PickerActivity extends BridgeActivity {
+  @Override public void onCreate(Bundle b) { registerPlugin(FXPlugin.class); super.onCreate(b); }
+}
+J
 python3 - <<'P'
 p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
 perm=''.join('<uses-permission android:name="android.permission.%s"/>'%x for x in ['REQUEST_INSTALL_PACKAGES','CAMERA','MANAGE_EXTERNAL_STORAGE','READ_EXTERNAL_STORAGE','WRITE_EXTERNAL_STORAGE'])
@@ -29,6 +37,20 @@ f+='<intent-filter><action android:name="android.intent.action.VIEW"/><category 
 s=s.replace('</activity>',f+'</activity>',1)
 # show up in the system file picker under "Browse files in other apps"
 s=s.replace('</application>','<provider android:name=".FXDocumentsProvider" android:authorities="${applicationId}.documents" android:exported="true" android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS"><intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter></provider></application>',1)
+open(p,'w').write(s)
+P
+# list this app in other apps' "choose a file" dialogs (attach / upload): a separate picker screen that hands the chosen file back
+python3 - <<'P'
+import re
+p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
+t=re.search(r'<activity\b[^>]*MainActivity[^>]*>',s).group(0)
+at=''
+for k in ('android:configChanges','android:theme'):
+    v=re.search(k+r'="([^"]*)"',t)
+    if v: at+=' %s="%s"'%(k,v.group(1))
+f=lambda a:'<intent-filter><action android:name="android.intent.action.%s"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.OPENABLE"/><data android:mimeType="*/*"/></intent-filter>'%a
+act='<activity android:name=".PickerActivity" android:exported="true" android:label="Files" android:icon="@mipmap/ic_launcher" android:launchMode="standard"'+at+'>'+f('GET_CONTENT')+f('PICK')+'</activity>'
+s=s.replace('</application>',act+'</application>',1)
 open(p,'w').write(s)
 P
 mkdir -p android/app/src/main/res/xml
