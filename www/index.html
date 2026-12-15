@@ -338,6 +338,7 @@ async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=t
  else if(e=='pptx')await pptx(u,b);
  else if(e=='zip')await zip(u,b);
  else if(e=='odt')await odt(u,b);
+ else if(/^(html|htm)$/.test(e)&&f.path&&!f.u&&!f.x){try{await FX.open({path:f.path,mime:'text/html'})}catch(x){toast('Could not open in browser')}return}
  else if(/^(html|htm)$/.test(e)){const fr=document.createElement('iframe');fr.sandbox='allow-same-origin';fr.style.cssText='width:100%;height:'+(b.clientHeight||innerHeight-120)+'px;border:0;background:#fff';fr.onload=()=>hookFrame(fr);fr.srcdoc=await(await fetch(u)).text();b.append(fr)}
  else if(TXT.has(e)){b.innerHTML='<pre class="doc"></pre>';b.firstChild.textContent=await(await fetch(u)).text()}
  else return FX.open({path:f.path});
@@ -670,7 +671,7 @@ async function openExternal(uri){try{await ready;
  if(/^file:/i.test(uri)){const p=decodeURIComponent(uri.replace(/^file:\/\//i,'').split(/[?#]/)[0]),dir=parent(p),nm=p.split('/').pop();let f;
   try{f=(await FX.list({path:dir})).files.find(x=>x.name==nm)}catch(e){}
   if(!f){try{await FX.list({path:p});return go(p)}catch(e){return toast('Could not open file')}}
-  if(f.dir)return go(p);await go(dir);return view({...f,path:p})}
+  if(f.dir)return go(p);await go(dir);return view({...f,path:p,x:1})}
  if(/^content:/i.test(uri)){const u=location.origin+'/_capacitor_content_'+uri.slice(8),r=await fetch(u);if(!r.ok)throw 0;
   const mt=(r.headers.get('content-type')||'').split(';')[0];let nm=decodeURIComponent(uri.split(/[?#]/)[0].split('/').pop());
   if(mt=='vnd.android.document/directory')return toast('Open that folder from the home screen');
