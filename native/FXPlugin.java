@@ -1,0 +1,186 @@
+package com.jeff.filex;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.Settings;
+import com.getcapacitor.*;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import android.util.Base64;
+import java.io.*;
+import java.util.*;
+import android.view.WindowManager;
+import android.media.MediaScannerConnection;
+import java.util.zip.*;
+import android.webkit.MimeTypeMap;
+import androidx.core.content.FileProvider;
+
+@CapacitorPlugin(name = "FX")
+public class FXPlugin extends Plugin {
+  @PluginMethod public void access(PluginCall c) {
+    boolean ok = Build.VERSION.SDK_INT >= 30 ? Environment.isExternalStorageManager()
+      : getContext().checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == 0;
+    JSObject o = new JSObject(); o.put("ok", ok); c.resolve(o);
+  }
+  @PluginMethod public void request(PluginCall c) {
+    try {
+      if (Build.VERSION.SDK_INT >= 30) {
+        Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i);
+      } else getActivity().requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"}, 1);
+    } catch (Exception e) {}
+    c.resolve();
+  }
+  @PluginMethod public void roots(PluginCall c) {
+    JSArray a = new JSArray(); Set<String> seen = new LinkedHashSet<>();
+    seen.add(Environment.getExternalStorageDirectory().getAbsolutePath());
+    for (File f : getContext().getExternalFilesDirs(null)) {
+      if (f == null) continue; String p = f.getAbsolutePath(); int i = p.indexOf("/Android/data");
+      if (i > 0) seen.add(p.substring(0, i));
+    }
+    int n = 0;
+    for (String p : seen) { JSObject o = new JSObject(); o.put("path", p); o.put("name", n++ == 0 ? "Internal storage" : "SD card"); o.put("free", new File(p).getFreeSpace()); o.put("total", new File(p).getTotalSpace()); a.put(o); }
+    JSObject r = new JSObject(); r.put("roots", a); c.resolve(r);
+  }
+  @PluginMethod public void list(PluginCall c) {
+    File[] fs = new File(c.getString("path")).listFiles(); JSArray a = new JSArray();
+    if (fs != null) for (File f : fs) {
+      JSObject o = new JSObject(); o.put("name", f.getName()); o.put("dir", f.isDirectory());
+      o.put("size", f.length()); o.put("mtime", f.lastModified()); a.put(o);
+    }
+    JSObject r = new JSObject(); r.put("files", a); c.resolve(r);
+  }
+  @PluginMethod public void mkdir(PluginCall c) { done(c, new File(c.getString("path")).mkdirs()); }
+  @PluginMethod public void rename(PluginCall c) { done(c, new File(c.getString("from")).renameTo(new File(c.getString("to")))); }
+  @PluginMethod public void remove(PluginCall c) { done(c, del(new File(c.getString("path")))); }
+  @PluginMethod public void copy(PluginCall c) {
+    try { cp(new File(c.getString("from")), new File(c.getString("to"))); done(c, true); } catch (Exception e) { done(c, false); }
+  }
+  @PluginMethod public void move(PluginCall c) {
+    File s = new File(c.getString("from")), d = new File(c.getString("to"));
+    boolean ok = s.renameTo(d);
+    if (!ok) try { cp(s, d); ok = del(s); } catch (Exception e) {}
+    done(c, ok);
+  }
+  @PluginMethod public void write(PluginCall c) {
+    try {
+      File f = new File(c.getString("path")); f.getParentFile().mkdirs();
+      try (OutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(c.getString("data"), Base64.DEFAULT)); }
+      done(c, true);
+    } catch (Exception e) { done(c, false); }
+  }
+  private JSObject info(File f) { JSObject o = new JSObject(); o.put("name", f.getName()); o.put("dir", f.isDirectory()); o.put("size", f.length()); o.put("mtime", f.lastModified()); o.put("path", f.getAbsolutePath()); return o; }
+  @PluginMethod public void search(PluginCall c) {
+    String q = c.getString("q", "").toLowerCase(); Set<String> ex = new HashSet<>();
+    try { if (c.getArray("exts") != null) for (Object o : c.getArray("exts").toList()) ex.add(o.toString()); } catch (Exception e) {}
+    List<File> out = new ArrayList<>(); walk(new File(c.getString("path")), q, ex, out, Boolean.TRUE.equals(c.getBoolean("hidden")));
+    if (Boolean.TRUE.equals(c.getBoolean("recent"))) Collections.sort(out, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+    if (Boolean.TRUE.equals(c.getBoolean("big"))) Collections.sort(out, (a, b) -> Long.compare(b.length(), a.length()));
+    JSArray a = new JSArray(); int n = 0, max = c.getInt("max", 500);
+    for (File f : out) { if (n++ >= max) break; a.put(info(f)); }
+    JSObject r = new JSObject(); r.put("files", a); c.resolve(r);
+  }
+  private void walk(File d, String q, Set<String> ex, List<File> out, boolean hid) {
+    File[] fs = d.listFiles(); if (fs == null || out.size() > 20000) return;
+    for (File f : fs) {
+      String n = f.getName(), l = n.toLowerCase(); if (!hid && n.startsWith(".")) continue;
+      if (f.isDirectory()) { if (!n.equals("Android")) walk(f, q, ex, out, hid); if (ex.isEmpty() && !q.isEmpty() && l.contains(q)) out.add(f); }
+      else if (l.contains(q) && (ex.isEmpty() || ex.contains(l.substring(l.lastIndexOf('.') + 1)))) out.add(f);
+    }
+  }
+  @PluginMethod public void size(PluginCall c) { long[] t = new long[2]; sz(new File(c.getString("path")), t); JSObject o = new JSObject(); o.put("bytes", t[0]); o.put("count", t[1]); c.resolve(o); }
+  private void sz(File f, long[] t) { if (f.isDirectory()) { File[] k = f.listFiles(); if (k != null) for (File x : k) sz(x, t); } else { t[0] += f.length(); t[1]++; } }
+  @PluginMethod public void unzip(PluginCall c) {
+    try {
+      File to = new File(c.getString("to")); to.mkdirs(); String root = to.getCanonicalPath() + File.separator;
+      try (ZipInputStream z = new ZipInputStream(new FileInputStream(c.getString("from")))) {
+        ZipEntry e; byte[] b = new byte[65536];
+        while ((e = z.getNextEntry()) != null) {
+          File f = new File(to, e.getName()); if (!f.getCanonicalPath().startsWith(root)) continue;
+          if (e.isDirectory()) { f.mkdirs(); continue; }
+          f.getParentFile().mkdirs();
+          try (OutputStream o = new FileOutputStream(f)) { int n; while ((n = z.read(b)) > 0) o.write(b, 0, n); }
+        }
+      }
+      done(c, true);
+    } catch (Exception e) { done(c, false); }
+  }
+  @PluginMethod public void zip(PluginCall c) {
+    try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(c.getString("to")))) {
+      for (Object p : c.getArray("paths").toList()) { File f = new File(p.toString()); zadd(z, f, f.getName()); }
+      done(c, true);
+    } catch (Exception e) { done(c, false); }
+  }
+  private void zadd(ZipOutputStream z, File f, String n) throws IOException {
+    if (f.isDirectory()) { File[] k = f.listFiles(); if (k != null) for (File x : k) zadd(z, x, n + "/" + x.getName()); return; }
+    z.putNextEntry(new ZipEntry(n));
+    try (InputStream i = new FileInputStream(f)) { byte[] b = new byte[65536]; int r; while ((r = i.read(b)) > 0) z.write(b, 0, r); }
+    z.closeEntry();
+  }
+  private Uri uri(String p) { return FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fxprovider", new File(p)); }
+  private String mime(String p) { String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(p.substring(p.lastIndexOf('.') + 1).toLowerCase()); return m == null ? "*/*" : m; }
+  @PluginMethod public void open(PluginCall c) {
+    try {
+      String p = c.getString("path"); Intent i = new Intent(Intent.ACTION_VIEW); i.setDataAndType(uri(p), mime(p));
+      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i); done(c, true);
+    } catch (Exception e) { done(c, false); }
+  }
+  @PluginMethod public void share(PluginCall c) {
+    try {
+      ArrayList<Uri> u = new ArrayList<>(); for (Object p : c.getArray("paths").toList()) { File f = new File(p.toString()); if (f.isFile()) u.add(uri(f.getPath())); }
+      Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE); i.setType("*/*"); i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, u);
+      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); Intent ch = Intent.createChooser(i, "Share"); ch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(ch); done(c, true);
+    } catch (Exception e) { done(c, false); }
+  }
+  @PluginMethod public void vault(PluginCall c) { File d = new File(getContext().getFilesDir(), "vault"); d.mkdirs(); JSObject o = new JSObject(); o.put("path", d.getAbsolutePath()); c.resolve(o); }
+  @PluginMethod public void secure(PluginCall c) {
+    final boolean on = Boolean.TRUE.equals(c.getBoolean("on"));
+    getActivity().runOnUiThread(() -> { if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); });
+    c.resolve();
+  }
+  @PluginMethod public void scan(PluginCall c) {
+    try { List<Object> l = c.getArray("paths").toList(); String[] p = new String[l.size()]; for (int i = 0; i < p.length; i++) p[i] = l.get(i).toString(); MediaScannerConnection.scanFile(getContext(), p, null, null); } catch (Exception e) {}
+    c.resolve();
+  }
+  private boolean at(byte[] b, int o, String s) { if (b.length < o + s.length()) return false; for (int i = 0; i < s.length(); i++) if (b[o + i] != (byte) s.charAt(i)) return false; return true; }
+  private String kind(byte[] b, int n) {
+    if (n >= 12 && at(b, 4, "ftyp")) { String m = new String(b, 8, 4); if (m.equals("M4A ")) return "m4a"; if (m.equals("qt  ")) return "mov"; if (m.startsWith("3g")) return "3gp"; if (m.startsWith("hei") || m.equals("mif1")) return "heic"; return "mp4"; }
+    if (n >= 4 && (b[0] & 255) == 0x1A && (b[1] & 255) == 0x45 && (b[2] & 255) == 0xDF && (b[3] & 255) == 0xA3) return new String(b, 0, Math.min(n, 64)).contains("webm") ? "webm" : "mkv";
+    if (at(b, 0, "RIFF")) { if (at(b, 8, "AVI ")) return "avi"; if (at(b, 8, "WAVE")) return "wav"; if (at(b, 8, "WEBP")) return "webp"; }
+    if (at(b, 0, "ID3")) return "mp3";
+    if (n > 2 && (b[0] & 255) == 0xFF && (b[1] & 255) == 0xD8 && (b[2] & 255) == 0xFF) return "jpg";
+    if (n > 1 && (b[0] & 255) == 0xFF && (b[1] & 0xE0) == 0xE0) return (b[1] & 0xF6) == 0xF0 ? "aac" : "mp3";
+    if (at(b, 0, "OggS")) return "ogg";
+    if (at(b, 0, "fLaC")) return "flac";
+    if ((b[0] & 255) == 0x89 && at(b, 1, "PNG")) return "png";
+    if (at(b, 0, "GIF8")) return "gif";
+    if (at(b, 0, "%PDF")) return "pdf";
+    if (at(b, 0, "PK")) return "zip";
+    for (int i = 0; i < n; i++) { int v = b[i] & 255; if (v < 9 || (v > 13 && v < 32 && v != 27)) return ""; }
+    return n > 0 ? "txt" : "";
+  }
+  @PluginMethod public void sniff(PluginCall c) {
+    String k = "";
+    try (InputStream i = new FileInputStream(c.getString("path"))) { byte[] b = new byte[512]; int n = i.read(b); if (n > 0) k = kind(b, n); } catch (Exception e) {}
+    JSObject o = new JSObject(); o.put("kind", k); c.resolve(o);
+  }
+  @PluginMethod public void alias(PluginCall c) {
+    try {
+      File d = new File(getContext().getCacheDir(), "alias"); d.mkdirs(); String p = c.getString("path");
+      File l = new File(d, Integer.toHexString(p.hashCode()) + "." + c.getString("ext"));
+      if (!l.exists()) android.system.Os.symlink(p, l.getAbsolutePath());
+      JSObject o = new JSObject(); o.put("path", l.getAbsolutePath()); c.resolve(o);
+    } catch (Exception e) { c.reject("alias failed"); }
+  }
+  private void done(PluginCall c, boolean ok) { JSObject o = new JSObject(); o.put("ok", ok); c.resolve(o); }
+  private boolean del(File f) {
+    if (f.isDirectory()) { File[] k = f.listFiles(); if (k != null) for (File x : k) del(x); }
+    return f.delete();
+  }
+  private void cp(File s, File d) throws IOException {
+    if (s.isDirectory()) { d.mkdirs(); File[] k = s.listFiles(); if (k != null) for (File x : k) cp(x, new File(d, x.getName())); return; }
+    try (InputStream i = new FileInputStream(s); OutputStream o = new FileOutputStream(d)) {
+      byte[] b = new byte[65536]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n);
+    }
+  }
+}
