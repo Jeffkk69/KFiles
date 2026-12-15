@@ -205,7 +205,7 @@ body.barup #hd{padding-bottom:4px}
 #v.video #pp{background:#3fb8a899;color:#fff}
 #v.video #sr::-webkit-slider-runnable-track{background:#ffffff40}
 #v.video .vr button i{text-shadow:0 1px 3px #0008}
-#sm{font-size:13px;line-height:1.2;padding:8px 6px;border-radius:10px;background:var(--s2);min-width:64px}
+#sm,#sa{font-size:13px;line-height:1.2;padding:8px 6px;border-radius:10px;background:var(--s2);min-width:64px}#sa.on{background:var(--a);color:#06201d;font-weight:600}
 /* no filenames under pictures and videos */
 .it.pv .nm b{display:none}
 .grid .it.pv .nm{display:none}
@@ -222,7 +222,7 @@ body.barup #hd{padding-bottom:4px}
 <div class="vr"><button id="bk"><i>⏪</i><small>Back 10s</small></button><button id="pp"><i>▶</i><small>Play</small></button><button id="fw"><i>⏩</i><small>Ahead 10s</small></button></div></div>
 <div class="vr"><button id="vx"><i>✕</i><small>Close</small></button><button id="vp"><i>⏮</i><small>Previous</small></button><button id="vn"><i>⏭</i><small>Next</small></button><button id="vs" aria-label="Playback speed" hidden><i>1×</i><small>Speed</small></button><button id="ve" hidden><i>✎</i><small>Edit</small></button><button id="vo"><i>↗</i><small>Open</small></button></div></header><div id="vb"></div></div>
 <div id="S" hidden><div id="svw"><video id="sv" autoplay playsinline muted></video><canvas id="so2"></canvas></div><div id="st"></div>
-<div id="sbar"><button id="sx">✕</button><label class="gl">🖼️<input id="sg" type="file" accept="image/*" multiple hidden></label><button id="sk"></button><button id="sm"></button><button id="sd" disabled>Save PDF</button></div></div>
+<div id="sbar"><button id="sx">✕</button><label class="gl">🖼️<input id="sg" type="file" accept="image/*" multiple hidden></label><button id="sk"></button><button id="sm"></button><button id="sa"></button><button id="sd" disabled>Save PDF</button></div></div>
 <div id="C" hidden><canvas id="cc"></canvas><div class="cb"><button id="cx">Cancel</button><button id="cf">Full frame</button><button id="ca">Use crop</button></div></div>
 <script src="pdf-lib.min.js"></script><script src="mammoth.browser.min.js"></script><script src="xlsx.full.min.js"></script><script src="jszip.min.js"></script>
 <script>
@@ -364,7 +364,7 @@ async function odt(u,b){const x=await(await JSZip.loadAsync(await bytes(u))).fil
  b.className='pg';b.innerHTML='<pre class="doc"></pre>';b.firstChild.textContent=new DOMParser().parseFromString(x.replace(/<text:(p|h)[^>]*>/g,'\n').replace(/<[^>]+>/g,''),'text/html').body.textContent.trim()}
 // scanner
 let pages=[],stream;
-async function scOpen(){pages=[];modeBtn();$('S').hidden=false;scThumbs();
+async function scOpen(){pages=[];stab=null;armed=true;capQ=null;modeBtn();autoBtn();$('S').hidden=false;scThumbs();
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}});$('sv').srcObject=stream;live=null;track()}catch(e){toast('Camera unavailable. Use the gallery button.')}}
 function scClose(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;clearTimeout(liveT);live=null;$('so2').width=0;$('S').hidden=true}
 const FILT={color:'none',vivid:'contrast(1.25) saturate(1.2) brightness(1.08)',gray:'grayscale(1) contrast(1.15)',bw:'grayscale(1) contrast(1.7) brightness(1.15)'},
@@ -379,7 +379,20 @@ function addPage(src,w,h){const k=Math.min(1,1800/Math.max(w,h)),c=document.crea
 function scThumbs(){$('st').innerHTML=pages.map((p,i)=>`<img src="${p.u}" data-i="${i}">`).join('');$('sd').textContent='Save PDF'+(pages.length?` (${pages.length})`:'');$('sd').disabled=!pages.length}
 $('home').onclick=()=>{if(!st.roots.length)return;$('q').hidden=true;$('crumbs').hidden=false;goHome()};
 $('sc').onclick=scOpen;$('sx').onclick=scClose;
-$('sk').onclick=()=>{const v=$('sv');if(v.videoWidth){navigator.vibrate&&navigator.vibrate(15);scan(v,v.videoWidth,v.videoHeight,live&&Date.now()-live.t<600?live.q:null)}};
+function snap(){const v=$('sv');if(v.videoWidth){navigator.vibrate&&navigator.vibrate(15);scan(v,v.videoWidth,v.videoHeight,live&&Date.now()-live.t<600?live.q:null)}}
+$('sk').onclick=snap;
+// auto capture: fires once the page outline has held still for HOLD ms, then waits for a new page
+let AUTO=localStorage.fx_auto!='0',stab=null,armed=true,capQ=null;const HOLD=1100;
+const autoBtn=()=>{$('sa').textContent='⚡ Auto '+(AUTO?'on':'off');$('sa').classList.toggle('on',AUTO)};
+$('sa').onclick=()=>{AUTO=!AUTO;localStorage.fx_auto=AUTO?'1':'0';stab=null;autoBtn();toast(AUTO?'Auto capture on':'Auto capture off')};
+const qArea=q=>Math.abs(q.reduce((a,p,i)=>{const n=q[(i+1)%4];return a+p[0]*n[1]-n[0]*p[1]},0))/2;
+const qMove=(a,b)=>Math.max(...a.map((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1])));
+function autoStep(n){ // n = fresh detected outline (0-1 coords) or null; returns hold progress 0-1
+ if(!AUTO||!$('C').hidden){stab=null;return 0}
+ if(!n||qArea(n)<.15){stab=null;if(!armed&&Date.now()-(capQ&&capQ.t||0)>1200)armed=true;return 0}
+ if(!armed){if(!capQ||qMove(n,capQ.q)>.12)armed=true;else return 0}
+ if(stab&&qMove(n,stab.q)<.025){const p=(Date.now()-stab.t)/HOLD;if(p>=1){stab=null;armed=false;capQ={q:n,t:Date.now()};snap();return 0}return p}
+ stab={q:n,t:Date.now()};return 0}
 $('sg').onchange=async e=>{for(const f of e.target.files){const i=new Image();i.src=URL.createObjectURL(f);await i.decode();scan(i,i.naturalWidth,i.naturalHeight)}e.target.value=''};
 $('st').onclick=async e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const f=await pick([['Adjust corners',()=>adjust(i)],['Change color…',async()=>{const f=await pick(MODES.map(([k,n])=>[(k==pages[i].mode?'✓ ':'')+n,()=>k]));f&&recolor(i,f())}],['Rotate 90°',()=>rot(i)],['Move left',()=>mv(i,-1)],['Move right',()=>mv(i,1)],['Remove page',()=>{pages.splice(i,1);scThumbs()}]]);f&&f()};
 function mkpdf(pgs){const enc=new TextEncoder(),parts=[],off=[];let len=0;
@@ -610,11 +623,13 @@ async function adjust(i){const p=pages[i],im=new Image();im.src=p.raw;await im.d
  const O=warp(R,q),old=FMODE;FMODE=p.mode||FMODE;addPage(O,O.width,O.height);FMODE=old;const n=pages.pop();pages[i]={...n,raw:p.raw,q,r:0};for(let k=0;k<p.r;k++)await rot(i);scThumbs()}
 // live outline over the camera preview
 let live=null,liveT;
-function track(){clearTimeout(liveT);if(!stream)return;const v=$('sv'),o=$('so2'),g=o.getContext('2d');o.width=o.clientWidth;o.height=o.clientHeight;
+function track(){clearTimeout(liveT);if(!stream)return;const v=$('sv'),o=$('so2'),g=o.getContext('2d');o.width=o.clientWidth;o.height=o.clientHeight;let prog=0;
  if(v.videoWidth&&$('C').hidden){const R=frame(v,v.videoWidth,v.videoHeight,240),q=detect(R);
+  prog=autoStep(q?q.map(([a,b])=>[a/R.width,b/R.height]):null);
   if(q){const n=q.map(([a,b])=>[a/R.width,b/R.height]),near=live&&n.every((p,i)=>Math.hypot(p[0]-live.q[i][0],p[1]-live.q[i][1])<.08);live={q:near?n.map((p,i)=>[(p[0]+live.q[i][0])/2,(p[1]+live.q[i][1])/2]):n,t:Date.now()}}
   if(live&&Date.now()-live.t<600){const s=Math.min(o.width/v.videoWidth,o.height/v.videoHeight),W=v.videoWidth*s,H=v.videoHeight*s,X=(o.width-W)/2,Y=(o.height-H)/2;
-   g.beginPath();live.q.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](X+a*W,Y+b*H));g.closePath();g.fillStyle='#3fb8a833';g.strokeStyle='#3fb8a8';g.lineWidth=4;g.fill();g.stroke()}}
+   g.beginPath();live.q.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](X+a*W,Y+b*H));g.closePath();g.fillStyle=prog?'#3fb8a8'+Math.round(51+prog*90).toString(16).padStart(2,'0'):'#3fb8a833';g.strokeStyle=prog>.5?'#7dffb0':'#3fb8a8';g.lineWidth=4+prog*4;g.fill();g.stroke();
+   if(prog){g.fillStyle='#fff';g.font='600 16px sans-serif';g.textAlign='center';g.shadowColor='#000';g.shadowBlur=6;g.fillText('Hold steady…',o.width/2,Y+H-16);g.shadowBlur=0}}}
  liveT=setTimeout(track,220)}
 function crop(R,start){return new Promise(res=>{
  const C=$('cc'),box=$('C'),W=R.width,H=R.height;box.hidden=false;const s=Math.min(innerWidth/W,(innerHeight-150)/H);C.width=W*s;C.height=H*s;
