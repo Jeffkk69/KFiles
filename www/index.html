@@ -26,7 +26,7 @@ button:active{background:var(--s2)}
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--s2);display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 #fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--a);color:#06201d;font-size:28px;padding:0}
 #drawer{position:fixed;inset:0;background:#0009;z-index:5}
-#drawer>div{width:78%;max-width:320px;height:100%;background:var(--s);padding:calc(16px + env(safe-area-inset-top)) 8px}
+#drawer>div{width:max-content;min-width:180px;max-width:85%;box-sizing:border-box;height:100%;background:var(--s);padding:calc(16px + env(safe-area-inset-top)) 8px}
 #drawer .it{border-radius:12px}
 .bar{height:5px;background:var(--s2);border-radius:3px;margin-top:5px}.bar i{display:block;height:100%;background:var(--a);border-radius:3px}
 #v{position:fixed;inset:0;background:#000;z-index:9;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
@@ -49,8 +49,8 @@ pre.doc{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace}.doc img{max-
 #sbar{display:flex;align-items:center;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
 #sk{width:68px;height:68px;border-radius:50%;background:#fff;border:5px solid var(--a);padding:0}#sd{background:var(--a);color:#06201d;font-weight:600}#sd:disabled{opacity:.4}
 .gl{font-size:26px;padding:8px}.fl{font-size:13px;color:var(--m)}
-#sh{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end}
-#sh>div{width:100%;background:var(--s);border-radius:18px 18px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));max-height:80vh;overflow-y:auto}
+#sh{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+#sh>div{width:max-content;min-width:200px;max-width:calc(100% - 24px);box-sizing:border-box;margin-bottom:calc(12px + env(safe-area-inset-bottom));background:var(--s);border-radius:18px;padding:8px;max-height:80vh;overflow-y:auto}
 #sh button{display:block;width:100%;text-align:left;padding:14px}
 #drawer>div{overflow-y:auto}
 textarea.ed{width:100%;height:100%;background:#10151c;color:var(--t);border:0;padding:12px;font:13px/1.45 ui-monospace,monospace;user-select:text;outline:0}
