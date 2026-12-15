@@ -435,7 +435,9 @@ $('sd').onclick=async()=>{const m=await pick([['Save as a new PDF',()=>'new'],['
 let cur;const CATS=[['Images','🖼️','jpg jpeg png gif webp bmp heic'],['Videos','🎬','mp4 mkv webm 3gp mov m4v avi'],['Audio','🎵','mp3 m4a aac wav ogg opus flac'],['Documents','📘','pdf doc docx xls xlsx ppt pptx txt odt csv']];
 const favs=()=>JSON.parse(localStorage.fx_fav||'[]'),TR=()=>join(st.roots[0].path,'.FilesTrash'),tmap=()=>JSON.parse(localStorage.fx_trash||'{}');
 function fav(p){if(p.startsWith(VAULT))return toast('Not available in the vault');const a=favs(),i=a.indexOf(p);i<0?a.push(p):a.splice(i,1);localStorage.fx_fav=JSON.stringify(a);toast(i<0?'Bookmarked':'Bookmark removed')}
-function pick(o){return new Promise(r=>{const d=document.createElement('div');d.id='sh';d.innerHTML='<div>'+o.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('')+'</div>';d.onclick=e=>{const i=e.target.dataset.i;d.remove();r(i==null?null:o[i][1])};document.body.append(d)})}
+function pick(o){return new Promise(r=>{const d=document.createElement('div');d.id='sh';d.innerHTML='<div>'+o.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('')+'</div>';d.onclick=e=>{const b=e.target.closest('button'),i=b&&b.dataset.i;d.remove();r(i==null?null:(b._L?o[i][2]:o[i][1]))};document.body.append(d);
+ d.querySelectorAll('button').forEach(b=>{const x=o[b.dataset.i];if(!x||!x[2])return;let t;b.addEventListener('touchstart',()=>{b._L=0;clearTimeout(t);t=setTimeout(()=>{b._L=1;navigator.vibrate&&navigator.vibrate([30,60,30])},5000)},{passive:true});
+  ['touchend','touchmove','touchcancel'].forEach(n=>b.addEventListener(n,()=>clearTimeout(t),{passive:true}));b.oncontextmenu=e=>e.preventDefault()})})}
 async function find(title,o,keepQ){st.sel.clear();if(!keepQ){st.q='';$('q').value=''}toast('Searching…');
  const r=await FX.search({path:st.roots[0].path,hidden:st.hid,...o});st.home=0;st.virt=title;st.items=r.files;render();$('list').scrollTop=0}
 $('q').onkeydown=e=>{if(e.key=='Enter'&&st.q.length>1){e.target.blur();find('Search: '+st.q,{q:st.q},1)}};
@@ -452,7 +454,7 @@ async function more(P){const showV=VM;VM=false;const one=P.length==1,bin=P[0].st
  ['Compress to ZIP',async()=>{const n=await askText('ZIP name',(one?P[0].split('/').pop():'Archive')+'.zip');if(n){const r=await FX.zip({paths:P,to:join(st.cwd,n)});toast(r.ok?'Created '+n:'ZIP failed');go(st.cwd)}}],
  ['Extract here',async()=>{for(const p of P)if(/\.zip$/i.test(p)){const r=await FX.unzip({from:p,to:p.replace(/\.zip$/i,'')});toast(r.ok?'Extracted':'Extract failed')}go(st.cwd)}],
  ['Properties',async()=>{let b=0,n=0;for(const p of P){const r=await FX.size({path:p});b+=r.bytes;n+=r.count}const f=st.items.find(x=>x.path==P[0]);
-  alert((one?P[0].split('/').pop()+'\n'+P[0]+'\n':P.length+' items\n')+'Size: '+sz(b)+' ('+n+' file'+(n==1?'':'s')+')'+(one&&f?'\nModified: '+new Date(f.mtime).toLocaleString():''))}],
+  alert((one?P[0].split('/').pop()+'\n'+P[0]+'\n':P.length+' items\n')+'Size: '+sz(b)+' ('+n+' file'+(n==1?'':'s')+')'+(one&&f?'\nModified: '+new Date(f.mtime).toLocaleString():''))},()=>{VM=true;more(P)}],
  ['Bookmark',()=>P.forEach(fav)],...(P.every(p=>/\.pdf$/i.test(p))?(one?[['Split / extract pages',()=>splitP(P[0])],['Compress PDF',()=>compP(P[0])]]:[['Merge PDFs',()=>mergeP(P)]]):[]),...(P[0].startsWith(VAULT)?[['Move out of vault',()=>fromV(P)]]:showV?[['Move to private vault',()=>toV(P)]]:[]),['Select all',()=>{st.items.forEach(f=>st.sel.add(f.path));render()}]];
  if(bin)o.unshift(['Restore',async()=>{const m=tmap();for(const p of P){const d=m[p];if(!d)continue;await FX.mkdir({path:parent(d)});await FX.move({from:p,to:d});delete m[p]}localStorage.fx_trash=JSON.stringify(m);go(st.cwd)}]);
  const f=await pick(o);f&&f()}
@@ -538,12 +540,7 @@ const tE=e=>{if(e.touches.length<2)pinch=null};
 ['touchend','touchcancel'].forEach(n=>$('vb').addEventListener(n,tE,{passive:true}));
 function hookFrame(fr){try{const d=fr.contentDocument;d.addEventListener('touchstart',tS,{passive:true});d.addEventListener('touchmove',tM,{passive:false});['touchend','touchcancel'].forEach(n=>d.addEventListener(n,tE,{passive:true}));d.addEventListener('dblclick',e=>zoom(zk>1?1:2.5));if(zk>1)zoomEl(fr)}catch(e){}}
 $('vb').addEventListener('dblclick',e=>{if(gMoved)return;if(e.target.closest('video'))return;if(!e.target.closest('textarea,.tabs'))zoom(zk>1?1:2.5,e.clientX,e.clientY)});
-// hidden unlock: hold the top-right corner for 5 seconds to reveal "Move to private vault" in the next ⋯ menu
-let ut,ux,uy;
-document.addEventListener('touchstart',e=>{clearTimeout(ut);const t=e.touches[0];if(e.touches.length!=1||t.clientX<innerWidth-90||t.clientY>110)return;ux=t.clientX;uy=t.clientY;
- ut=setTimeout(()=>{VM=true;navigator.vibrate&&navigator.vibrate([30,60,30]);toast('Vault option unlocked')},5000)},{passive:true});
-document.addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.hypot(t.clientX-ux,t.clientY-uy)>30)clearTimeout(ut)},{passive:true});
-['touchend','touchcancel'].forEach(n=>document.addEventListener(n,()=>clearTimeout(ut),{passive:true}));
+// vault option: hold 'Properties' in the ⋯ menu for 5 seconds (see pick/more)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)VM=false});
 // text entry dialog (the system prompt() doesn't prefill the field in the app)
 function askText(t,v=''){return new Promise(r=>{const d=document.createElement('div');d.id='sh';d.style.alignItems='center';
