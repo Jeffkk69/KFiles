@@ -4,6 +4,7 @@ cp node_modules/mammoth/mammoth.browser.min.js node_modules/xlsx/dist/xlsx.full.
 npx cap add android
 D=android/app/src/main/java/com/jeff/filex
 cp native/FXPlugin.java $D/FXPlugin.java
+cp native/FXDocumentsProvider.java $D/FXDocumentsProvider.java
 cat > $D/MainActivity.java <<'J'
 package com.jeff.filex;
 import android.os.Bundle;
@@ -26,6 +27,8 @@ p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
 f='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="file"/><data android:scheme="content"/><data android:mimeType="*/*"/></intent-filter>'
 f+='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content"/><data android:scheme="file"/><data android:mimeType="vnd.android.document/directory"/><data android:mimeType="resource/folder"/><data android:mimeType="inode/directory"/></intent-filter>'
 s=s.replace('</activity>',f+'</activity>',1)
+# show up in the system file picker under "Browse files in other apps"
+s=s.replace('</application>','<provider android:name=".FXDocumentsProvider" android:authorities="${applicationId}.documents" android:exported="true" android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS"><intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter></provider></application>',1)
 open(p,'w').write(s)
 P
 mkdir -p android/app/src/main/res/xml
