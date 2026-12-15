@@ -133,6 +133,19 @@ public class FXPlugin extends Plugin {
       i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i); done(c, true);
     } catch (Exception e) { done(c, false); }
   }
+  // install an .apk: needs REQUEST_INSTALL_PACKAGES in the manifest and the user's "install unknown apps" grant for this app
+  @PluginMethod public void install(PluginCall c) {
+    try {
+      String p = c.getString("path");
+      if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
+        Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
+        s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(s);
+        JSObject o = new JSObject(); o.put("ok", false); o.put("error", "Allow installs from this app, then tap the APK again"); c.resolve(o); return;
+      }
+      Intent i = new Intent(Intent.ACTION_VIEW); i.setDataAndType(uri(p), "application/vnd.android.package-archive");
+      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i); done(c, true);
+    } catch (Exception e) { done(c, false); }
+  }
   @PluginMethod public void share(PluginCall c) {
     try {
       ArrayList<Uri> u = new ArrayList<>(); for (Object p : c.getArray("paths").toList()) { File f = new File(p.toString()); if (f.isFile()) u.add(uri(f.getPath())); }
