@@ -121,7 +121,9 @@ public class FXPlugin extends Plugin {
   private String mime(String p) { String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(p.substring(p.lastIndexOf('.') + 1).toLowerCase()); return m == null ? "*/*" : m; }
   @PluginMethod public void open(PluginCall c) {
     try {
-      String p = c.getString("path"); Intent i = new Intent(Intent.ACTION_VIEW); i.setDataAndType(uri(p), mime(p));
+      String p = c.getString("path");
+      String lp = p.toLowerCase(); if (lp.endsWith(".html") || lp.endsWith(".htm")) { openHtml(c, p); return; }
+      Intent i = new Intent(Intent.ACTION_VIEW); i.setDataAndType(uri(p), mime(p));
       i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i); done(c, true);
     } catch (Exception e) { done(c, false); }
   }
@@ -171,6 +173,52 @@ public class FXPlugin extends Plugin {
       if (!l.exists()) android.system.Os.symlink(p, l.getAbsolutePath());
       JSObject o = new JSObject(); o.put("path", l.getAbsolutePath()); c.resolve(o);
     } catch (Exception e) { c.reject("alias failed"); }
+  }
+
+  // ---- HTML files: browsers can't open content:// pages, so serve the file on loopback and open it by http ----
+  private static java.net.ServerSocket webSrv; private static String webTok;
+  private synchronized int webPort() throws IOException {
+    if (webSrv == null || webSrv.isClosed()) {
+      java.security.SecureRandom r = new java.security.SecureRandom();
+      webTok = Long.toHexString(r.nextLong() & Long.MAX_VALUE) + Long.toHexString(r.nextLong() & Long.MAX_VALUE);
+      final java.net.ServerSocket s = new java.net.ServerSocket(0, 20, java.net.InetAddress.getByName("127.0.0.1")); webSrv = s;
+      new Thread(() -> { while (!s.isClosed()) { try { final java.net.Socket k = s.accept(); new Thread(() -> webServe(k)).start(); } catch (IOException e) { break; } } }).start();
+    }
+    return webSrv.getLocalPort();
+  }
+  private boolean webBlocked(File f) throws IOException {
+    String p = f.getCanonicalPath();
+    File d = getContext().getFilesDir().getParentFile();       // app-private data: includes the vault
+    if (d != null && p.startsWith(d.getCanonicalPath())) return true;
+    File x = getContext().getExternalFilesDir(null);
+    return x != null && x.getParentFile() != null && p.startsWith(x.getParentFile().getCanonicalPath());
+  }
+  private void webServe(java.net.Socket k) {
+    try (java.net.Socket s = k) {
+      s.setSoTimeout(5000);
+      BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), "ISO-8859-1"));
+      String line = r.readLine(), h; while ((h = r.readLine()) != null && h.length() > 0) {}
+      String[] t = line == null ? new String[0] : line.split(" ");
+      File f = null; boolean get = t.length >= 2 && t[0].equals("GET");
+      if (t.length >= 2 && (get || t[0].equals("HEAD"))) {
+        String path = Uri.decode(t[1].split("[?#]")[0]), pre = "/" + webTok + "/";
+        if (path.startsWith(pre)) { File x = new File("/" + path.substring(pre.length())).getCanonicalFile(); if (x.isFile() && !webBlocked(x)) f = x; }
+      }
+      OutputStream o = new BufferedOutputStream(s.getOutputStream());
+      if (f == null) o.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("ISO-8859-1"));
+      else {
+        String m = mime(f.getPath()); if (m.equals("*/*")) m = "application/octet-stream";
+        o.write(("HTTP/1.1 200 OK\r\nContent-Type: " + m + "\r\nContent-Length: " + f.length() + "\r\nConnection: close\r\n\r\n").getBytes("ISO-8859-1"));
+        if (get) try (InputStream in = new FileInputStream(f)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); }
+      }
+      o.flush();
+    } catch (Exception e) {}
+  }
+  private void openHtml(PluginCall c, String p) throws Exception {
+    int port = webPort();
+    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("http://127.0.0.1:" + port + "/" + webTok + Uri.encode(new File(p).getCanonicalPath(), "/")));
+    i.addCategory(Intent.CATEGORY_BROWSABLE); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    getContext().startActivity(i); done(c, true);
   }
   private void done(PluginCall c, boolean ok) { JSObject o = new JSObject(); o.put("ok", ok); c.resolve(o); }
   private boolean del(File f) {
