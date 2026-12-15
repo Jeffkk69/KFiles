@@ -206,6 +206,9 @@ body.barup #hd{padding-bottom:4px}
 #v.video #sr::-webkit-slider-runnable-track{background:#ffffff40}
 #v.video .vr button i{text-shadow:0 1px 3px #0008}
 #sm{font-size:13px;line-height:1.2;padding:8px 6px;border-radius:10px;background:var(--s2);min-width:64px}
+/* no filenames under pictures and videos */
+.it.pv .nm b{display:none}
+.grid .it.pv .nm{display:none}
 </style></head><body>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
 <div id="btns"><button id="home"><i>🏠</i><small>Home</small></button><button id="sb"><i>🔍</i><small>Search</small></button><button id="fab"><i>＋</i><small>New</small></button>
@@ -246,7 +249,7 @@ function render(){
  let a=st.items.filter(f=>f.name.toLowerCase().includes(st.q.toLowerCase())&&(st.hid||st.virt||!f.name.startsWith('.')));
  a.sort((x,y)=>y.dir-x.dir||(st.sort=='size'?y.size-x.size:st.sort=='date'?y.mtime-x.mtime:x.name.toLowerCase().localeCompare(y.name.toLowerCase())));
  const l=$('list');l.className=st.view=='grid'?'grid':'';
- l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}" data-p="${esc(f.path)}"><div class="ic">${icon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${st.view=='list'?`<small>${st.virt?esc(parent(f.path))+' · ':''}${new Date(f.mtime).toLocaleDateString()}${f.dir?'':' · '+sz(f.size)}</small>`:''}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
+ l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}${!f.dir&&(IMG.has(ext(f.name))||VID.has(ext(f.name)))?' pv':''}" data-p="${esc(f.path)}"><div class="ic">${icon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${st.view=='list'?`<small>${st.virt?esc(parent(f.path))+' · ':''}${new Date(f.mtime).toLocaleDateString()}${f.dir?'':' · '+sz(f.size)}</small>`:''}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
  l._a=a;thumbs(a);bar()}
 function bar(){const b=$('bar'),n=st.sel.size;b.hidden=!(n||st.clip);document.body.classList.toggle('picking',!!n);document.body.classList.toggle('barup',!!(n||st.clip));
  b.innerHTML=n?`<button data-a="copy">Copy</button><button data-a="cut">Cut</button><button data-a="ren">Rename</button><button data-a="del">Delete</button><button data-a="more">⋯</button>`
@@ -317,15 +320,15 @@ $('bar').onclick=async e=>{const a=e.target.dataset.a,P=[...st.sel];if(!a)return
  else if(a=='more')more(P)
  else if(a=='paste'){if(st.home||st.virt)return toast('Open a folder first');for(const p of st.clip.paths)await FX[st.clip.mode=='cut'?'move':'copy']({from:p,to:join(st.cwd,p.split('/').pop())});st.clip=null;go(st.cwd)}
  else if(a=='del')await del(P)
- else if(a=='ren'){if(P.length!=1)return toast('Select one item to rename');const n=prompt('New name',P[0].split('/').pop());if(n){const r=await FX.rename({from:P[0],to:join(parent(P[0]),n)});if(!r.ok)toast('Rename failed');go(st.cwd)}}};
-$('fab').onclick=async()=>{if(st.home||st.virt)return toast('Open a folder first');const n=prompt('Folder name');if(n){const r=await FX.mkdir({path:join(st.cwd,n)});if(!r.ok)toast('Could not create folder');go(st.cwd)}};
+ else if(a=='ren'){if(P.length!=1)return toast('Select one item to rename');const n=await askText('New name',P[0].split('/').pop());if(n){const r=await FX.rename({from:P[0],to:join(parent(P[0]),n)});if(!r.ok)toast('Rename failed');go(st.cwd)}}};
+$('fab').onclick=async()=>{if(st.home||st.virt)return toast('Open a folder first');const n=await askText('Folder name');if(n){const r=await FX.mkdir({path:join(st.cwd,n)});if(!r.ok)toast('Could not create folder');go(st.cwd)}};
 $('vw').onclick=()=>{st.view=st.view=='list'?'grid':'list';$('vw').firstChild.textContent=st.view=='list'?'▦':'≣';render()};
 $('so').onclick=()=>{st.sort={name:'date',date:'size',size:'name'}[st.sort];toast('Sorted by '+st.sort);render()};
 $('sb').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('crumbs').hidden=!q.hidden;if(!q.hidden){q.focus()}else{st.q='';q.value='';render()}};
 $('q').oninput=e=>{st.q=e.target.value;render()};
 $('grant').onclick=()=>FX.request();document.addEventListener('visibilitychange',()=>!document.hidden&&boot());
 // viewer
-async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;b.className='';b.innerHTML='';$('vt').textContent=f.name;
+async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;b.className='';b.innerHTML='';$('vt').textContent=IMG.has(e)||VID.has(e)?'':f.name;
  try{if(VID.has(e))b.innerHTML=`<video src="${u}" autoplay playsinline></video>`;
  else if(AUD.has(e))b.innerHTML=`<div class="au">🎵<div>${esc(f.name)}</div><audio src="${u}" autoplay></audio></div>`;
  else if(IMG.has(e))b.innerHTML=`<img src="${u}">`;
@@ -397,7 +400,7 @@ async function addToPdf(){toast('Finding PDFs…');let L=[];try{L=(await FX.sear
   for(const p of pages){const im=await doc.embedJpg(Uint8Array.from(atob(p.u.split(',')[1]),c=>c.charCodeAt(0))),H=Math.round(595*p.h/p.w),pg=doc.addPage([595,H]);pg.drawImage(im,{x:0,y:0,width:595,height:H})}
   const out=await doc.save(),b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(new Blob([out]))}),w=await FX.write({path:t.path,data:b64});
   if(!w.ok)return toast('Could not save PDF');scClose();await go(parent(t.path));toast('Added to '+t.name)}catch(e){toast('Could not add to that PDF')}}
-$('sd').onclick=async()=>{const m=await pick([['Save as a new PDF',()=>'new'],['Add to an existing PDF…',()=>'add']]);if(!m)return;if(m()=='add')return addToPdf();const n=prompt('PDF name','Scan_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,''));if(!n)return;
+$('sd').onclick=async()=>{const m=await pick([['Save as a new PDF',()=>'new'],['Add to an existing PDF…',()=>'add']]);if(!m)return;if(m()=='add')return addToPdf();const n=await askText('PDF name','Scan_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,''));if(!n)return;
  const blob=mkpdf(pages.map(p=>({w:p.w,h:p.h,b:Uint8Array.from(atob(p.u.split(',')[1]),c=>c.charCodeAt(0))}))),
  b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(blob)}),
  dir=join(st.roots[0].path,'Documents'),fp=join(dir,n.replace(/\.pdf$/i,'').replace(/[\/\\]/g,'_')+'.pdf'),r=(await FX.mkdir({path:dir}),await FX.write({path:fp,data:b64}));
@@ -416,11 +419,11 @@ async function del(P){const bin=P[0].startsWith(TR()+'/')||P[0].startsWith(VAULT
  for(const p of P){if(bin){await FX.remove({path:p});delete m[p]}else{const t=join(TR(),Date.now()+'_'+p.split('/').pop());if((await FX.move({from:p,to:t})).ok)m[t]=p}}
  localStorage.fx_trash=JSON.stringify(m);go(st.cwd)}
 async function empty(){if(confirm('Permanently delete everything in the recycle bin?')){await FX.remove({path:TR()});localStorage.fx_trash='{}';toast('Recycle bin emptied');st.home?goHome():go(st.cwd.startsWith(TR())?st.roots[0].path:st.cwd)}}
-async function newTxt(){if(st.home||st.virt)return toast('Open a folder first');const n=prompt('File name','note.txt');if(n){await FX.write({path:join(st.cwd,n),data:''});go(st.cwd)}}
+async function newTxt(){if(st.home||st.virt)return toast('Open a folder first');const n=await askText('File name','note.txt');if(n){await FX.write({path:join(st.cwd,n),data:''});go(st.cwd)}}
 let VM=false;
 async function more(P){const showV=VM;VM=false;const one=P.length==1,bin=P[0].startsWith(TR()+'/'),o=[
  ['Open with…',()=>FX.open({path:P[0]})],['Share',()=>FX.share({paths:P})],
- ['Compress to ZIP',async()=>{const n=prompt('ZIP name',(one?P[0].split('/').pop():'Archive')+'.zip');if(n){const r=await FX.zip({paths:P,to:join(st.cwd,n)});toast(r.ok?'Created '+n:'ZIP failed');go(st.cwd)}}],
+ ['Compress to ZIP',async()=>{const n=await askText('ZIP name',(one?P[0].split('/').pop():'Archive')+'.zip');if(n){const r=await FX.zip({paths:P,to:join(st.cwd,n)});toast(r.ok?'Created '+n:'ZIP failed');go(st.cwd)}}],
  ['Extract here',async()=>{for(const p of P)if(/\.zip$/i.test(p)){const r=await FX.unzip({from:p,to:p.replace(/\.zip$/i,'')});toast(r.ok?'Extracted':'Extract failed')}go(st.cwd)}],
  ['Properties',async()=>{let b=0,n=0;for(const p of P){const r=await FX.size({path:p});b+=r.bytes;n+=r.count}const f=st.items.find(x=>x.path==P[0]);
   alert((one?P[0].split('/').pop()+'\n'+P[0]+'\n':P.length+' items\n')+'Size: '+sz(b)+' ('+n+' file'+(n==1?'':'s')+')'+(one&&f?'\nModified: '+new Date(f.mtime).toLocaleString():''))}],
@@ -516,6 +519,12 @@ document.addEventListener('touchstart',e=>{clearTimeout(ut);const t=e.touches[0]
 document.addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.hypot(t.clientX-ux,t.clientY-uy)>30)clearTimeout(ut)},{passive:true});
 ['touchend','touchcancel'].forEach(n=>document.addEventListener(n,()=>clearTimeout(ut),{passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)VM=false});
+// text entry dialog (the system prompt() doesn't prefill the field in the app)
+function askText(t,v=''){return new Promise(r=>{const d=document.createElement('div');d.id='sh';d.style.alignItems='center';
+ d.innerHTML=`<div style="width:calc(100% - 32px);margin:0 auto;border-radius:18px;padding:18px"><b></b><input type="text" autocapitalize="off" autocomplete="off" spellcheck="false" style="width:100%;margin:12px 0;background:var(--s2);border:0;border-radius:10px;color:var(--t);padding:12px;font:inherit;user-select:text;-webkit-user-select:text"><div style="display:flex;gap:8px;justify-content:flex-end"><button style="width:auto">Cancel</button><button style="width:auto;color:var(--a)">OK</button></div></div>`;
+ d.querySelector('b').textContent=t;document.body.append(d);const i=d.querySelector('input'),[n,y]=d.querySelectorAll('button'),end=x=>{d.remove();r(x)};i.value=v;
+ setTimeout(()=>{i.focus();const dot=v.lastIndexOf('.');i.setSelectionRange(0,dot>0?dot:v.length)},50);
+ n.onclick=()=>end(null);y.onclick=()=>end(i.value);i.onkeydown=e=>{if(e.key=='Enter')end(i.value)};d.onclick=e=>{if(e.target==d)end(null)}})}
 // ---- theme ----
 const light=()=>document.documentElement.classList.contains('light');
 function setTheme(on){document.documentElement.classList.toggle('light',on);localStorage.fx_theme=on?'light':'dark'}
@@ -550,7 +559,7 @@ async function fromV(P){const m=JSON.parse(localStorage.fx_vmap||'{}'),nw=[];
 async function savePdf(data,src,suf){const bl=data instanceof Blob?data:new Blob([await data]),b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(bl)}),
  to=src.replace(/\.pdf$/i,'')+suf+'.pdf',r=await FX.write({path:to,data:b64});toast(r.ok?'Saved '+to.split('/').pop():'Save failed');go(st.cwd)}
 async function mergeP(P){const D=PDFLib.PDFDocument,o=await D.create();for(const p of P){const s=await D.load(await bytes(url(p)));(await o.copyPages(s,s.getPageIndices())).forEach(x=>o.addPage(x))}savePdf(o.save(),P[0],'_merged')}
-async function splitP(p){const D=PDFLib.PDFDocument,s=await D.load(await bytes(url(p))),n=s.getPageCount(),t=prompt('Pages to extract (e.g. 1-3,5) — document has '+n);if(!t)return;
+async function splitP(p){const D=PDFLib.PDFDocument,s=await D.load(await bytes(url(p))),n=s.getPageCount(),t=await askText('Pages to extract (e.g. 1-3,5) — document has '+n);if(!t)return;
  const ix=[];t.split(',').forEach(z=>{const[a,b]=z.split('-').map(Number);for(let i=a;i<=(b||a);i++)if(i>=1&&i<=n)ix.push(i-1)});if(!ix.length)return toast('No valid pages');
  const o=await D.create();(await o.copyPages(s,ix)).forEach(x=>o.addPage(x));savePdf(o.save(),p,'_pages')}
 async function compP(p){if(!confirm('Compressing turns pages into images, so text will no longer be selectable. Continue?'))return;toast('Compressing…');
