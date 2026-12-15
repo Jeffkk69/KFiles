@@ -480,7 +480,7 @@ const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
 $('vb').addEventListener('touchstart',e=>{if(e.touches.length==1)multi=false;else if(e.touches.length==2){multi=true;pinch={d:gap(e.touches),k:zk}}},{passive:true});
 $('vb').addEventListener('touchmove',e=>{if(!pinch||e.touches.length<2)return;e.preventDefault();const t=e.touches;zoom(pinch.k*gap(t)/pinch.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)},{passive:false});
 ['touchend','touchcancel'].forEach(n=>$('vb').addEventListener(n,e=>{if(e.touches.length<2)pinch=null},{passive:true}));
-$('vb').addEventListener('dblclick',e=>{if(gMoved)return;if(!e.target.closest('textarea,.tabs'))zoom(zk>1?1:2.5,e.clientX,e.clientY)});
+$('vb').addEventListener('dblclick',e=>{if(gMoved)return;const vd=e.target.closest('video');if(vd){vd.paused?vd.play():vd.pause();hud(vd.paused?'⏸ Paused':'▶ Playing');return}if(!e.target.closest('textarea,.tabs'))zoom(zk>1?1:2.5,e.clientX,e.clientY)});
 // ---- theme ----
 const light=()=>document.documentElement.classList.contains('light');
 function setTheme(on){document.documentElement.classList.toggle('light',on);localStorage.fx_theme=on?'light':'dark'}
