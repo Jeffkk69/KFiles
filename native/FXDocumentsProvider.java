@@ -38,7 +38,7 @@ public class FXDocumentsProvider extends DocumentsProvider {
         MatrixCursor.RowBuilder r = c.newRow();
         r.add(Root.COLUMN_ROOT_ID, "files");
         r.add(Root.COLUMN_ICON, R.mipmap.ic_launcher);
-        r.add(Root.COLUMN_TITLE, "Files");
+        r.add(Root.COLUMN_TITLE, "kfiles");
         r.add(Root.COLUMN_SUMMARY, "Internal storage");
         r.add(Root.COLUMN_FLAGS, Root.FLAG_SUPPORTS_CREATE | Root.FLAG_SUPPORTS_IS_CHILD | Root.FLAG_LOCAL_ONLY);
         r.add(Root.COLUMN_MIME_TYPES, "*/*");
@@ -68,7 +68,7 @@ public class FXDocumentsProvider extends DocumentsProvider {
         flags |= f.isDirectory() ? Document.FLAG_DIR_SUPPORTS_CREATE : Document.FLAG_SUPPORTS_WRITE;
         MatrixCursor.RowBuilder r = c.newRow();
         r.add(Document.COLUMN_DOCUMENT_ID, f.getAbsolutePath());
-        r.add(Document.COLUMN_DISPLAY_NAME, f.getName().isEmpty() ? "Files" : f.getName());
+        r.add(Document.COLUMN_DISPLAY_NAME, f.getName().isEmpty() ? "kfiles" : f.getName());
         r.add(Document.COLUMN_SIZE, f.length());
         r.add(Document.COLUMN_MIME_TYPE, mime(f));
         r.add(Document.COLUMN_LAST_MODIFIED, f.lastModified());
