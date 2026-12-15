@@ -235,7 +235,7 @@ const $=id=>document.getElementById(id),C=window.Capacitor||{},FX=(C.Plugins||{}
 const EX=s=>new Set(s.split(' '));
 const VID=EX('mp4 mkv webm 3gp mov m4v avi'),AUD=EX('mp3 m4a aac wav ogg oga opus flac amr'),IMG=EX('jpg jpeg png gif webp bmp svg heic'),
 TXT=EX('txt md json xml csv log html htm js css ini yml yaml java kt py sh'),
-st={cwd:'',roots:[],items:[],sel:new Set(),view:'list',sort:'name',clip:null,q:''};
+st={cwd:'',roots:[],items:[],sel:new Set(),view:localStorage.fx_view=='grid'?'grid':'list',sort:'name',clip:null,q:''};
 function mock(){return{access:async()=>({ok:true}),roots:async()=>({roots:[{path:'/demo',name:'Demo',free:5e9,total:1e10}]}),list:async()=>({files:[{name:'Movies',dir:true,mtime:Date.now()},{name:'a.mp4',size:3e6,mtime:Date.now()}]}),request:async()=>{},mkdir:async()=>({ok:1}),rename:async()=>({ok:1}),remove:async()=>({ok:1}),copy:async()=>({ok:1}),move:async()=>({ok:1})}}
 const ext=n=>(n.split('.').pop()||'').toLowerCase(),esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const url=p=>C.convertFileSrc?C.convertFileSrc('file://'+p.split('/').map(encodeURIComponent).join('/')):p;
@@ -329,7 +329,8 @@ $('bar').onclick=async e=>{const a=e.target.dataset.a,P=[...st.sel];if(!a)return
  else if(a=='del')await del(P)
  else if(a=='ren'){if(P.length!=1)return toast('Select one item to rename');const n=await askText('New name',P[0].split('/').pop());if(n){const r=await FX.rename({from:P[0],to:join(parent(P[0]),n)});if(!r.ok)toast('Rename failed');go(st.cwd)}}};
 $('fab').onclick=async()=>{if(st.home||st.virt)return toast('Open a folder first');const n=await askText('Folder name');if(n){const r=await FX.mkdir({path:join(st.cwd,n)});if(!r.ok)toast('Could not create folder');go(st.cwd)}};
-$('vw').onclick=()=>{st.view=st.view=='list'?'grid':'list';$('vw').firstChild.textContent=st.view=='list'?'▦':'≣';render()};
+const vwBtn=()=>$('vw').firstChild.textContent=st.view=='list'?'▦':'≣';vwBtn();
+$('vw').onclick=()=>{st.view=st.view=='list'?'grid':'list';localStorage.fx_view=st.view;vwBtn();render()};
 $('so').onclick=()=>{st.sort={name:'date',date:'size',size:'name'}[st.sort];toast('Sorted by '+st.sort);render()};
 $('sb').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('crumbs').hidden=!q.hidden;if(!q.hidden){q.focus()}else{st.q='';q.value='';render()}};
 $('q').oninput=e=>{st.q=e.target.value;render()};
