@@ -1,0 +1,25 @@
+set -e
+cp node_modules/pdfjs-dist/build/pdf.min.mjs node_modules/pdfjs-dist/build/pdf.worker.min.mjs www/
+cp node_modules/mammoth/mammoth.browser.min.js node_modules/xlsx/dist/xlsx.full.min.js node_modules/jszip/dist/jszip.min.js node_modules/pdf-lib/dist/pdf-lib.min.js www/
+npx cap add android
+D=android/app/src/main/java/com/jeff/filex
+cp native/FXPlugin.java $D/FXPlugin.java
+cat > $D/MainActivity.java <<'J'
+package com.jeff.filex;
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+public class MainActivity extends BridgeActivity {
+  @Override public void onCreate(Bundle b) { registerPlugin(FXPlugin.class); super.onCreate(b); }
+}
+J
+python3 - <<'P'
+p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
+perm=''.join('<uses-permission android:name="android.permission.%s"/>'%x for x in ['REQUEST_INSTALL_PACKAGES','CAMERA','MANAGE_EXTERNAL_STORAGE','READ_EXTERNAL_STORAGE','WRITE_EXTERNAL_STORAGE'])
+s=s.replace('<application',perm+'<application',1).replace('<application','<application android:requestLegacyExternalStorage="true"',1)
+s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
+s=s.replace('</application>','<provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fxprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/fx_paths"/></provider></application>')
+open(p,'w').write(s)
+P
+mkdir -p android/app/src/main/res/xml
+echo '<paths><root-path name="r" path="."/></paths>' > android/app/src/main/res/xml/fx_paths.xml
+npx cap sync android
