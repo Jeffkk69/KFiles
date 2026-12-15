@@ -133,35 +133,51 @@ public class FXPlugin extends Plugin {
       i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i); done(c, true);
     } catch (Exception e) { done(c, false); }
   }
-  // install an .apk: needs REQUEST_INSTALL_PACKAGES in the manifest and the user's "install unknown apps" grant for this app
+  // install an .apk through the PackageInstaller session API: reads the file directly (no FileProvider/URI grants),
+  // shows the system confirm dialog, and reports the real result back (success / cancelled / the system's error text)
   @PluginMethod public void install(PluginCall c) {
     try {
+      final android.content.Context ctx = getContext();
       String p = c.getString("path");
-      if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
-        Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
-        s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(s);
+      if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+        Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName()));
+        s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); ctx.startActivity(s);
         JSObject o = new JSObject(); o.put("ok", false); o.put("error", "Allow installs from this app, then tap the APK again"); c.resolve(o); return;
       }
       File f = new File(p);
       if (!f.isFile()) { JSObject o = new JSObject(); o.put("ok", false); o.put("error", "APK file not found"); c.resolve(o); return; }
-      Uri u;
-      try { u = uri(p); }
-      catch (IllegalArgumentException e) {
-        // the file is outside the FileProvider paths: copy it to cache (which is always shared) and install the copy
-        File dir = new File(getContext().getCacheDir(), "apk"); dir.mkdirs();
-        File t = new File(dir, "install.apk"); copyFile(f, t); u = uri(t.getAbsolutePath());
-      }
-      Intent i = new Intent(Intent.ACTION_INSTALL_PACKAGE); i.setData(u);
-      i.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
-      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-      for (android.content.pm.ResolveInfo r : getContext().getPackageManager().queryIntentActivities(i, 0))
-        getContext().grantUriPermission(r.activityInfo.packageName, u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      try { getContext().startActivity(i); }
-      catch (android.content.ActivityNotFoundException e) {
-        Intent v = new Intent(Intent.ACTION_VIEW); v.setDataAndType(u, "application/vnd.android.package-archive");
-        v.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(v);
-      }
-      done(c, true);
+      final android.content.pm.PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
+      android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+      sp.setSize(f.length());
+      final int id = pi.createSession(sp);
+      android.content.pm.PackageInstaller.Session ses = pi.openSession(id);
+      try {
+        try (java.io.InputStream in = new java.io.FileInputStream(f); java.io.OutputStream out = ses.openWrite("base.apk", 0, f.length())) {
+          byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+          ses.fsync(out);
+        }
+        final String action = ctx.getPackageName() + ".FX_INSTALL_" + id;
+        android.content.BroadcastReceiver rc = new android.content.BroadcastReceiver() {
+          @Override public void onReceive(android.content.Context x, Intent r) {
+            int st = r.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -1);
+            if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+              Intent a = r.getParcelableExtra(Intent.EXTRA_INTENT);
+              if (a != null) { a.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); x.startActivity(a); }
+              return;
+            }
+            try { x.unregisterReceiver(this); } catch (Exception e) { }
+            JSObject o = new JSObject(); o.put("ok", st == android.content.pm.PackageInstaller.STATUS_SUCCESS);
+            if (st != android.content.pm.PackageInstaller.STATUS_SUCCESS)
+              o.put("error", st == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED ? "Install cancelled"
+                  : "Install failed: " + r.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE));
+            c.resolve(o);
+          }
+        };
+        androidx.core.content.ContextCompat.registerReceiver(ctx, rc, new android.content.IntentFilter(action), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+        Intent ri = new Intent(action).setPackage(ctx.getPackageName());
+        int fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0);
+        ses.commit(android.app.PendingIntent.getBroadcast(ctx, id, ri, fl).getIntentSender());
+      } finally { ses.close(); }
     } catch (Exception e) {
       JSObject o = new JSObject(); o.put("ok", false); o.put("error", "Install failed: " + e); c.resolve(o);
     }
