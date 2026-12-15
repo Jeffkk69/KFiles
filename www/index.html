@@ -142,7 +142,7 @@ body.barup #hd{padding-bottom:4px}
 #vb>img,#vb>video,#vb>.au{margin:auto}
 #vb img{transition:none}
 #vb .sheet{overflow:visible;width:max-content;min-width:100%}
-#vb iframe{pointer-events:none}
+#vb iframe{display:block}
 /* light theme; video, scanner and crop screens stay dark */
 :root{color-scheme:dark}
 :root.light{--bg:#f2f4f7;--s:#fff;--s2:#e1e6ed;--t:#17202b;--m:#566374;color-scheme:light}
@@ -335,7 +335,7 @@ async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=t
  else if(e=='pptx')await pptx(u,b);
  else if(e=='zip')await zip(u,b);
  else if(e=='odt')await odt(u,b);
- else if(/^(html|htm)$/.test(e)){const fr=document.createElement('iframe');fr.sandbox='allow-same-origin';fr.style.cssText='width:100%;height:100%;border:0;background:#fff';fr.onload=()=>{try{fr.style.height=Math.max(b.clientHeight,fr.contentDocument.documentElement.scrollHeight)+'px'}catch(e){}};fr.srcdoc=await(await fetch(u)).text();b.append(fr)}
+ else if(/^(html|htm)$/.test(e)){const fr=document.createElement('iframe');fr.sandbox='allow-same-origin';fr.style.cssText='width:100%;height:'+(b.clientHeight||innerHeight-120)+'px;border:0;background:#fff';fr.onload=()=>hookFrame(fr);fr.srcdoc=await(await fetch(u)).text();b.append(fr)}
  else if(TXT.has(e)){b.innerHTML='<pre class="doc"></pre>';b.firstChild.textContent=await(await fetch(u)).text()}
  else return FX.open({path:f.path});
  $('v').hidden=false;post(f,e)}catch(x){$('v').hidden=true;toast('Could not open file')}}
@@ -483,6 +483,7 @@ $('vb').addEventListener('touchmove',e=>{if(!G||e.touches.length>1){G=null;retur
 // ---- pinch / double-tap zoom ----
 let zk=1,pinch=null,multi=false,zt;
 function zoomEl(el){if(el.classList.contains('tabs'))return;const s=el.style,t=el.tagName;
+ if(t=='IFRAME'){try{el.contentDocument.documentElement.style.zoom=zk==1?'':zk}catch(e){}return}
  if(t=='TEXTAREA'){s.fontSize=13*zk+'px';return}
  if(zk==1){if(el._w){s.zoom=s.maxWidth=s.maxHeight='';s.width=el._ow;el._w=0}return}
  if(!el._w){el._w=el.offsetWidth;el._ow=s.width;if(!el._w)return}
@@ -499,9 +500,13 @@ function sharpen(){clearTimeout(zt);zt=setTimeout(async()=>{const b=$('vb'),r=b.
    c.width=n.width;c.height=n.height;c.getContext('2d').drawImage(n,0,0)}catch(e){}c._busy=0}},250)}
 $('vb').addEventListener('scroll',()=>zk>1&&sharpen(),{passive:true});
 const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
-$('vb').addEventListener('touchstart',e=>{if(e.touches.length==1)multi=false;else if(e.touches.length==2){multi=true;pinch={d:gap(e.touches),k:zk}}},{passive:true});
-$('vb').addEventListener('touchmove',e=>{if(!pinch||e.touches.length<2)return;e.preventDefault();const t=e.touches;zoom(pinch.k*gap(t)/pinch.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)},{passive:false});
-['touchend','touchcancel'].forEach(n=>$('vb').addEventListener(n,e=>{if(e.touches.length<2)pinch=null},{passive:true}));
+const tS=e=>{if(e.touches.length==1)multi=false;else if(e.touches.length==2){multi=true;pinch={d:gap(e.touches),k:zk}}};
+$('vb').addEventListener('touchstart',tS,{passive:true});
+const tM=e=>{if(!pinch||e.touches.length<2)return;e.preventDefault();const t=e.touches;zoom(pinch.k*gap(t)/pinch.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)};
+$('vb').addEventListener('touchmove',tM,{passive:false});
+const tE=e=>{if(e.touches.length<2)pinch=null};
+['touchend','touchcancel'].forEach(n=>$('vb').addEventListener(n,tE,{passive:true}));
+function hookFrame(fr){try{const d=fr.contentDocument;d.addEventListener('touchstart',tS,{passive:true});d.addEventListener('touchmove',tM,{passive:false});['touchend','touchcancel'].forEach(n=>d.addEventListener(n,tE,{passive:true}));d.addEventListener('dblclick',e=>zoom(zk>1?1:2.5));if(zk>1)zoomEl(fr)}catch(e){}}
 $('vb').addEventListener('dblclick',e=>{if(gMoved)return;if(e.target.closest('video'))return;if(!e.target.closest('textarea,.tabs'))zoom(zk>1?1:2.5,e.clientX,e.clientY)});
 // ---- theme ----
 const light=()=>document.documentElement.classList.contains('light');
