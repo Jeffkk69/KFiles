@@ -341,7 +341,7 @@ function openInBrowser(f){return new Promise(res=>{let done=0;const fin=v=>{if(d
  h=()=>{if(document.hidden)fin(true)},t=setTimeout(()=>{toast('No browser opened it, showing here');fin(false)},1500);
  document.addEventListener('visibilitychange',h);
  Promise.resolve().then(()=>FX.open({path:f.path,mime:'text/html'})).catch(()=>{})})}
-async function installApk(p){try{const r=FX.install?await FX.install({path:p}):await FX.open({path:p,mime:'application/vnd.android.package-archive'});if(r&&r.ok===false)toast(r.error||'Install blocked - allow installs from this app in Settings')}catch(x){toast('Could not start install')}}
+async function installApk(p){toast('Preparing install…');try{const r=FX.install?await FX.install({path:p}):await FX.open({path:p,mime:'application/vnd.android.package-archive'});if(r&&r.ok===false)toast(r.error||'Install blocked - allow installs from this app in Settings');else if(r&&r.ok&&FX.install)toast('Installed')}catch(x){toast('Install failed: '+((x&&x.message)||x))}}
 async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;b.className='';b.innerHTML='';$('vt').textContent=IMG.has(e)||VID.has(e)?'':f.name;
  try{if(VID.has(e))b.innerHTML=`<video src="${u}" autoplay playsinline></video>`;
  else if(AUD.has(e))b.innerHTML=`<div class="au">🎵<div>${esc(f.name)}</div><audio src="${u}" autoplay></audio></div>`;
