@@ -14,6 +14,12 @@ import android.media.MediaScannerConnection;
 import java.util.zip.*;
 import android.webkit.MimeTypeMap;
 import androidx.core.content.FileProvider;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 
 @CapacitorPlugin(name = "FX")
 public class FXPlugin extends Plugin {
@@ -219,6 +225,20 @@ public class FXPlugin extends Plugin {
     Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("http://127.0.0.1:" + port + "/" + webTok + Uri.encode(new File(p).getCanonicalPath(), "/")));
     i.addCategory(Intent.CATEGORY_BROWSABLE); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     getContext().startActivity(i); done(c, true);
+  }
+  // the icon an .apk file uses once installed, as a PNG
+  @PluginMethod public void apkIcon(PluginCall c) {
+    try {
+      String p = c.getString("path"); PackageManager pm = getContext().getPackageManager();
+      PackageInfo pi = pm.getPackageArchiveInfo(p, 0);
+      if (pi == null || pi.applicationInfo == null) { c.reject("not an apk"); return; }
+      ApplicationInfo ai = pi.applicationInfo; ai.sourceDir = p; ai.publicSourceDir = p;
+      Drawable d = ai.loadIcon(pm); int n = 192;
+      Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); Canvas cv = new Canvas(b);
+      d.setBounds(0, 0, n, n); d.draw(cv);
+      ByteArrayOutputStream o = new ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.PNG, 100, o);
+      JSObject r = new JSObject(); r.put("png", Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)); c.resolve(r);
+    } catch (Exception e) { c.reject("no icon"); }
   }
   private void done(PluginCall c, boolean ok) { JSObject o = new JSObject(); o.put("ok", ok); c.resolve(o); }
   private boolean del(File f) {
