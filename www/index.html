@@ -210,6 +210,10 @@ body.barup #hd{padding-bottom:4px}
 /* no filenames under pictures and videos */
 .it.pv .nm b{display:none}
 .grid .it.pv .nm{display:none}
+/* empty folder message: dead centre of the list, in list and grid views */
+.empty{grid-column:1/-1;width:100%;box-sizing:border-box;padding:0 24px}
+#list:has(>.empty){display:flex;align-items:center;justify-content:center;padding-bottom:12px}
+#list>.empty{margin:0}
 </style></head><body>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
 <div id="btns"><button id="home"><i>🏠</i><small>Home</small></button><button id="sb"><i>🔍</i><small>Search</small></button><button id="fab"><i>＋</i><small>New</small></button>
