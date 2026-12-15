@@ -19,7 +19,7 @@ import java.util.Locale;
 public class FXDocumentsProvider extends DocumentsProvider {
     private static final String[] ROOT_COLS = {
         Root.COLUMN_ROOT_ID, Root.COLUMN_ICON, Root.COLUMN_TITLE, Root.COLUMN_FLAGS,
-        Root.COLUMN_DOCUMENT_ID, Root.COLUMN_AVAILABLE_BYTES, Root.COLUMN_SUMMARY
+        Root.COLUMN_DOCUMENT_ID, Root.COLUMN_AVAILABLE_BYTES, Root.COLUMN_SUMMARY, Root.COLUMN_MIME_TYPES
     };
     private static final String[] DOC_COLS = {
         Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_SIZE,
@@ -28,7 +28,10 @@ public class FXDocumentsProvider extends DocumentsProvider {
 
     private File base() { return Environment.getExternalStorageDirectory(); }
 
-    @Override public boolean onCreate() { return true; }
+    @Override public boolean onCreate() {
+        try { getContext().getContentResolver().notifyChange(android.provider.DocumentsContract.buildRootsUri(getContext().getPackageName() + ".documents"), null); } catch (Exception e) { }
+        return true;
+    }
 
     @Override public Cursor queryRoots(String[] projection) {
         MatrixCursor c = new MatrixCursor(projection != null ? projection : ROOT_COLS);
@@ -38,6 +41,7 @@ public class FXDocumentsProvider extends DocumentsProvider {
         r.add(Root.COLUMN_TITLE, "Files");
         r.add(Root.COLUMN_SUMMARY, "Internal storage");
         r.add(Root.COLUMN_FLAGS, Root.FLAG_SUPPORTS_CREATE | Root.FLAG_SUPPORTS_IS_CHILD | Root.FLAG_LOCAL_ONLY);
+        r.add(Root.COLUMN_MIME_TYPES, "*/*");
         r.add(Root.COLUMN_DOCUMENT_ID, base().getAbsolutePath());
         r.add(Root.COLUMN_AVAILABLE_BYTES, base().getFreeSpace());
         return c;

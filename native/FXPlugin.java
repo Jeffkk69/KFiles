@@ -23,6 +23,28 @@ import android.graphics.drawable.Drawable;
 
 @CapacitorPlugin(name = "FX")
 public class FXPlugin extends Plugin {
+  // ---- act as a file picker for other apps (PickerActivity): return the chosen file(s) as content:// URIs ----
+  @PluginMethod public void mode(PluginCall c) {
+    android.app.Activity a = getActivity(); JSObject o = new JSObject();
+    boolean p = a instanceof PickerActivity;
+    o.put("pick", p); o.put("multi", p && a.getIntent() != null && a.getIntent().getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false));
+    c.resolve(o);
+  }
+  @PluginMethod public void pick(PluginCall c) {
+    try {
+      android.app.Activity a = getActivity(); android.content.ClipData cd = null;
+      for (Object p : c.getArray("paths").toList()) {
+        File f = new File(p.toString()); if (!f.isFile()) continue;
+        Uri u = uri(f.getPath());
+        if (cd == null) cd = android.content.ClipData.newRawUri(f.getName(), u); else cd.addItem(new android.content.ClipData.Item(u));
+      }
+      if (cd == null) { done(c, false); return; }
+      Intent r = new Intent(); r.setClipData(cd); r.setData(cd.getItemAt(0).getUri());
+      r.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+      a.setResult(android.app.Activity.RESULT_OK, r); done(c, true); a.finish();
+    } catch (Exception e) { done(c, false); }
+  }
+  @PluginMethod public void cancel(PluginCall c) { android.app.Activity a = getActivity(); a.setResult(android.app.Activity.RESULT_CANCELED); c.resolve(); a.finish(); }
   @PluginMethod public void access(PluginCall c) {
     boolean ok = Build.VERSION.SDK_INT >= 30 ? Environment.isExternalStorageManager()
       : getContext().checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == 0;
