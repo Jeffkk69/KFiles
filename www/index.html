@@ -155,9 +155,42 @@ body.barup #hd{padding-bottom:4px}
 #svw{flex:1;min-height:0;position:relative}
 #svw #sv,#so2{position:absolute;inset:0;width:100%;height:100%}
 #so2{pointer-events:none}
+/* 4 columns, half-size buttons */
+#list.grid,.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+#list.grid{gap:4px;padding:4px}
+.grid .it{padding:4px 2px;gap:2px}
+.grid .ic{font-size:42px}
+.grid .nm b{font-size:11px;line-height:1.25}
+.grid .ic pre{font-size:6px;padding:4px}
+.grid .ic em{font-size:12px;line-height:16px;right:2px;bottom:2px}
+.tiles{gap:6px}.tiles .hm{padding:10px 2px;font-size:12px;border-radius:12px}.tiles .hm span{font-size:28px;line-height:34px}
+#btns{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#btns button:nth-child(n){grid-column:auto;height:40px;border-radius:9px;padding:0;gap:0}
+#btns button i{font-size:18px;line-height:22px}
+#btns button small{font-size:10px;line-height:12px}
+#hd{gap:2px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+#path{min-height:28px;font-size:13px}
+#bar button{min-height:36px;font-size:14px;padding:4px}
+.vr button{height:36px;border-radius:9px;padding:0;gap:0}
+.vr button i{font-size:16px;line-height:20px}
+.vr button small{font-size:10px;line-height:12px}
+#toast{bottom:120px}
+/* slightly bigger buttons */
+#btns button:nth-child(n){height:50px}
+#btns button i{font-size:22px;line-height:28px}
+#btns button small{font-size:11px;line-height:14px}
+#bar button{min-height:46px;font-size:15px}
+.vr button,#v.media .vr button{height:44px}
+#v.media #mc .vr button{height:50px}
+.vr button i,#v.media .vr i{font-size:20px;line-height:24px}
+#v.media #mc .vr i{font-size:24px;line-height:28px}
+#toast{bottom:130px}
+/* storage pie */
+.row .pie{flex:none;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--a) 0 var(--u),var(--s2) 0)}
+.k{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--a);margin-right:6px}.k.f{background:var(--s2);box-shadow:inset 0 0 0 1px var(--m)}
 </style></head><body>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
-<div id="btns"><button id="home"><i>🏠</i><small>Home</small></button><button id="sb"><i>🔍</i><small>Search</small></button><button id="fab"><i>＋</i><small>New folder</small></button>
+<div id="btns"><button id="home"><i>🏠</i><small>Home</small></button><button id="sb"><i>🔍</i><small>Search</small></button><button id="fab"><i>＋</i><small>New</small></button>
 <button id="sc"><i>📷</i><small>Scan</small></button><button id="vw"><i>▦</i><small>View</small></button><button id="so"><i>⇅</i><small>Sort</small></button><button id="mo"><i>⋮</i><small>More</small></button></div></header>
 <div id="perm" hidden><div style="font-size:60px">📁</div><div><b>Allow access to all files</b><br><span style="color:var(--m)">Turn on “Allow access to manage all files” for this app, then come back.</span></div><button id="grant">Open settings</button></div>
 <div id="list"></div>
@@ -242,7 +275,7 @@ async function goHome(){st.home=1;st.virt='';st.cwd=st.roots[0].path;st.items=[]
  render();$('list').scrollTop=0;try{st.roots=(await FX.roots()).roots;st.home&&render()}catch(e){}}
 function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}</span>${n}</div>`,b=favs();
  $('crumbs').innerHTML='<span>🏠 Home</span>';$('q').placeholder='Search all files';l.className='home';
- l.innerHTML='<h4>Storage</h4>'+st.roots.map(x=>`<div class="hm row" data-p="${esc(x.path)}"><span>${x.name[0]=='I'?'📱':'💾'}</span><div><b>${esc(x.name)}</b><small>${sz(x.free)} free of ${sz(x.total)}</small><div class="bar"><i style="width:${100-x.free/x.total*100}%"></i></div></div></div>`).join('')
+ l.innerHTML='<h4>Storage</h4>'+st.roots.map(x=>{const used=x.total?Math.round(100-x.free/x.total*100):0;return`<div class="hm row" data-p="${esc(x.path)}"><div class="pie" style="--u:${used}%"></div><div><b>${x.name[0]=='I'?'📱':'💾'} ${esc(x.name)}</b><small><i class="k"></i>Used ${sz(x.total-x.free)} (${used}%)</small><small><i class="k f"></i>Free ${sz(x.free)} (${100-used}%)</small><small>Total ${sz(x.total)}</small></div></div>`}).join('')
  +'<h4>Folders</h4><div class="tiles">'+DIRS.map(([n,d,i])=>tile(`data-p="${esc(join(st.roots[0].path,d))}"`,i,n)).join('')+'</div>'
  +'<h4>Categories</h4><div class="tiles">'+CATS.map((c,i)=>tile(`data-c="${i}"`,c[1],c[0])).join('')+'</div>'
  +(b.length?'<h4>Bookmarks</h4>'+b.map(p=>`<div class="hm row" data-b="${esc(p)}"><span>⭐</span><div>${esc(p.split('/').pop())}<small>${esc(parent(p))}</small></div></div>`).join(''):'');
@@ -442,8 +475,10 @@ async function openVault(){vlp=1;setTimeout(()=>vlp=0,800);navigator.vibrate&&na
  go(VAULT)}
 async function chPin(){const h=localStorage.fx_pin;if(h){const o=await askPin('Current PIN');if(o===null||await sha(o)!=h)return toast('Wrong PIN')}
  const p=await askPin('New PIN (leave empty for none)');if(p===null)return;localStorage.fx_pin=p?await sha(p):'';toast('PIN updated')}
-$('crumbs').addEventListener('touchstart',()=>{vt=setTimeout(openVault,1200)},{passive:true});
-['touchend','touchmove','touchcancel'].forEach(t=>$('crumbs').addEventListener(t,()=>clearTimeout(vt),{passive:true}));
+let vx0,vy0;$('crumbs').addEventListener('touchstart',e=>{clearTimeout(vt);vx0=e.touches[0].clientX;vy0=e.touches[0].clientY;vt=setTimeout(openVault,10000)},{passive:true});
+// a finger never stays perfectly still for 10 seconds, so allow a little drift
+$('crumbs').addEventListener('touchmove',e=>{if(Math.hypot(e.touches[0].clientX-vx0,e.touches[0].clientY-vy0)>25)clearTimeout(vt)},{passive:true});
+['touchend','touchcancel'].forEach(t=>$('crumbs').addEventListener(t,()=>clearTimeout(vt),{passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st.cwd.startsWith(VAULT)){closeV();goHome()}});
 async function toV(P){if(!confirm('Move '+P.length+' item(s) into the private vault? They will disappear from every other app.'))return;
  const m=JSON.parse(localStorage.fx_vmap||'{}'),old=[];
