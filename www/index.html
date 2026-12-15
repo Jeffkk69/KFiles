@@ -193,6 +193,9 @@ body.barup #hd{padding-bottom:4px}
 .grid .ic{font-size:68px;line-height:1}
 .grid .nm b{font-size:14px;line-height:1.2;-webkit-line-clamp:3}
 .tiles .hm{font-size:14px;padding:10px 0}.tiles .hm span{font-size:46px;line-height:54px}
+#hud{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#000a;color:#fff;border-radius:16px;padding:12px 20px;font-size:22px;font-weight:600;z-index:3;pointer-events:none;text-align:center;white-space:nowrap}
+#hud small{display:block;font-size:14px;font-weight:400;color:#cfd8e3}
+#vb video{touch-action:none}
 </style></head><body>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
 <div id="btns"><button id="home"><i>🏠</i><small>Home</small></button><button id="sb"><i>🔍</i><small>Search</small></button><button id="fab"><i>＋</i><small>New</small></button>
@@ -201,7 +204,7 @@ body.barup #hd{padding-bottom:4px}
 <div id="list"></div>
 <div id="bar" hidden></div>
 <div id="v" hidden><header><div id="vt"></div>
-<div id="vm" hidden></div>
+<div id="vm" hidden></div><div id="hud" hidden></div>
 <div id="mc" hidden><div class="seek"><span id="tc">0:00</span><input id="sr" type="range" min="0" max="1000" value="0"><span id="td">0:00</span></div>
 <div class="vr"><button id="bk"><i>⏪</i><small>Back 10s</small></button><button id="pp"><i>▶</i><small>Play</small></button><button id="fw"><i>⏩</i><small>Ahead 10s</small></button></div></div>
 <div class="vr"><button id="vx"><i>✕</i><small>Close</small></button><button id="vp"><i>⏮</i><small>Previous</small></button><button id="vn"><i>⏭</i><small>Next</small></button><button id="vs" aria-label="Playback speed" hidden><i>1×</i><small>Speed</small></button><button id="ve" hidden><i>✎</i><small>Edit</small></button><button id="vo"><i>↗</i><small>Open</small></button></div></header><div id="vb"></div></div>
@@ -312,7 +315,7 @@ $('sb').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('crumbs').hidden=!q.hid
 $('q').oninput=e=>{st.q=e.target.value;render()};
 $('grant').onclick=()=>FX.request();document.addEventListener('visibilitychange',()=>!document.hidden&&boot());
 // viewer
-async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=url(f.path);const b=$('vb');if(!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;b.className='';b.innerHTML='';$('vt').textContent=f.name;
+async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;b.className='';b.innerHTML='';$('vt').textContent=f.name;
  try{if(VID.has(e))b.innerHTML=`<video src="${u}" autoplay playsinline></video>`;
  else if(AUD.has(e))b.innerHTML=`<div class="au">🎵<div>${esc(f.name)}</div><audio src="${u}" autoplay></audio></div>`;
  else if(IMG.has(e))b.innerHTML=`<img src="${u}">`;
@@ -413,7 +416,7 @@ function controls(m){$('mc').hidden=$('vs').hidden=false;setSpeed(1);$('v').clas
  ['timeupdate','durationchange','seeked'].forEach(t=>m.addEventListener(t,show));['play','pause','emptied'].forEach(t=>m.addEventListener(t,state));
  m.addEventListener('error',()=>toast('Can’t play this file. Try Open.'));
  $('sr').oninput=()=>{drag=1;if(isFinite(m.duration))m.currentTime=$('sr').value/1000*m.duration};$('sr').onchange=()=>drag=0;
- if(m.tagName=='VIDEO')m.onclick=()=>{if(!$('vm').hidden){$('vm').hidden=true;arm()}else if($('v').classList.contains('clean')||m.paused)arm();else hideControls()};show();state()}
+ if(m.tagName=='VIDEO')m.onclick=()=>{if(gMoved)return;if(!$('vm').hidden){$('vm').hidden=true;arm()}else if($('v').classList.contains('clean')||m.paused)arm();else hideControls()};show();state()}
 $('pp').onclick=()=>{const m=media();m&&(m.paused?m.play():m.pause())};
 $('bk').onclick=()=>{const m=media();if(m)m.currentTime=Math.max(0,m.currentTime-10)};
 $('fw').onclick=()=>{const m=media();if(m)m.currentTime=Math.min(isFinite(m.duration)?m.duration:1e9,m.currentTime+10)};
@@ -440,6 +443,19 @@ $('ve').onclick=async()=>{const b=$('vb'),t=b.querySelector('textarea');
  if(!t){const x=b.querySelector('pre').textContent;b.innerHTML='<textarea class="ed"></textarea>';b.firstChild.value=x;$('ve').firstChild.textContent='💾';$('ve').lastChild.textContent='Save'}
  else{const x=t.value,r=await FX.write({path:cur.path,data:btoa(unescape(encodeURIComponent(x)))});toast(r.ok?'Saved':'Save failed');
   if(r.ok){b.innerHTML='<pre class="doc"></pre>';b.firstChild.textContent=x;$('ve').firstChild.textContent='✎';$('ve').lastChild.textContent='Edit'}}};
+// ---- video gestures: left side brightness, right side volume, horizontal seek ----
+let VB=+localStorage.fx_bright||1,G=null,hudT,gMoved=0;
+function hud(t,sub){const h=$('hud');h.innerHTML=t+(sub?'<small>'+sub+'</small>':'');h.hidden=false;clearTimeout(hudT);hudT=setTimeout(()=>h.hidden=true,700)}
+function applyBright(m){m.style.filter=VB==1?'':'brightness('+VB+')'}
+$('vb').addEventListener('touchstart',e=>{const m=e.target.closest('video');G=null;if(!m||e.touches.length!=1||zk>1)return;const r=m.getBoundingClientRect(),t=e.touches[0];
+ applyBright(m);G={m,x:t.clientX,y:t.clientY,side:t.clientX<innerWidth/2?'b':'v',mode:'',v0:m.volume,b0:VB,t0:m.currentTime,h:$('vb').clientHeight,w:$('vb').clientWidth}},{passive:true});
+$('vb').addEventListener('touchmove',e=>{if(!G||e.touches.length>1){G=null;return}const t=e.touches[0],dx=t.clientX-G.x,dy=t.clientY-G.y;
+ if(!G.mode){if(Math.hypot(dx,dy)<14)return;G.mode=Math.abs(dx)>Math.abs(dy)?'s':G.side;clearTimeout(hideT)}
+ e.preventDefault();gMoved=1;const m=G.m;
+ if(G.mode=='s'){const d=isFinite(m.duration)?m.duration:0;G.to=Math.max(0,Math.min(d,G.t0+dx/G.w*120));hud((dx<0?'⏪ ':'⏩ ')+clock(G.to),(dx<0?'−':'+')+Math.abs(Math.round(G.to-G.t0))+'s')}
+ else if(G.mode=='b'){VB=Math.max(.2,Math.min(2,G.b0-dy/G.h*1.6));applyBright(m);hud('☀️ '+Math.round(VB*100)+'%')}
+ else{m.volume=Math.max(0,Math.min(1,G.v0-dy/G.h*1.2));m.muted=false;hud((m.volume?'🔊 ':'🔇 ')+Math.round(m.volume*100)+'%')}},{passive:false});
+['touchend','touchcancel'].forEach(n=>$('vb').addEventListener(n,()=>{if(G&&G.mode=='s'&&G.to!=null)G.m.currentTime=G.to;if(G&&G.mode=='b')localStorage.fx_bright=VB;if(G&&G.mode)arm();G=null;setTimeout(()=>gMoved=0,350)},{passive:true}));
 // ---- pinch / double-tap zoom ----
 let zk=1,pinch=null,multi=false,zt;
 function zoomEl(el){if(el.classList.contains('tabs'))return;const s=el.style,t=el.tagName;
@@ -462,7 +478,7 @@ const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
 $('vb').addEventListener('touchstart',e=>{if(e.touches.length==1)multi=false;else if(e.touches.length==2){multi=true;pinch={d:gap(e.touches),k:zk}}},{passive:true});
 $('vb').addEventListener('touchmove',e=>{if(!pinch||e.touches.length<2)return;e.preventDefault();const t=e.touches;zoom(pinch.k*gap(t)/pinch.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)},{passive:false});
 ['touchend','touchcancel'].forEach(n=>$('vb').addEventListener(n,e=>{if(e.touches.length<2)pinch=null},{passive:true}));
-$('vb').addEventListener('dblclick',e=>{if(!e.target.closest('textarea,.tabs'))zoom(zk>1?1:2.5,e.clientX,e.clientY)});
+$('vb').addEventListener('dblclick',e=>{if(gMoved)return;if(!e.target.closest('textarea,.tabs'))zoom(zk>1?1:2.5,e.clientX,e.clientY)});
 // ---- theme ----
 const light=()=>document.documentElement.classList.contains('light');
 function setTheme(on){document.documentElement.classList.toggle('light',on);localStorage.fx_theme=on?'light':'dark'}
@@ -569,5 +585,20 @@ if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
  if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme=='light');
-boot();
+// ---- open files / folders from other apps (set as default app) ----
+const MIMEX={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/x-matroska':'mkv','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav','application/pdf':'pdf','text/plain':'txt','text/html':'html','text/csv':'csv','application/json':'json','application/zip':'zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx'};
+async function openExternal(uri){try{await ready;
+ if(/^file:/i.test(uri)){const p=decodeURIComponent(uri.replace(/^file:\/\//i,'').split(/[?#]/)[0]),dir=parent(p),nm=p.split('/').pop();let f;
+  try{f=(await FX.list({path:dir})).files.find(x=>x.name==nm)}catch(e){}
+  if(!f){try{await FX.list({path:p});return go(p)}catch(e){return toast('Could not open file')}}
+  if(f.dir)return go(p);await go(dir);return view({...f,path:p})}
+ if(/^content:/i.test(uri)){const u=location.origin+'/_capacitor_content_'+uri.slice(8),r=await fetch(u);if(!r.ok)throw 0;
+  const mt=(r.headers.get('content-type')||'').split(';')[0];let nm=decodeURIComponent(uri.split(/[?#]/)[0].split('/').pop());
+  if(mt=='vnd.android.document/directory')return toast('Open that folder from the home screen');
+  if(!KN(ext(nm))&&MIMEX[mt])nm+='.'+MIMEX[mt];
+  const b=await r.blob();st.home=0;st.virt='Opened file';st.items=[];render();return view({name:nm,path:'/'+nm,size:b.size,mtime:Date.now(),u:URL.createObjectURL(b)})}
+ }catch(e){toast('Could not open file')}}
+const A=C.Plugins&&C.Plugins.App;
+const ready=boot();
+if(A){A.addListener('appUrlOpen',e=>e&&e.url&&openExternal(e.url));A.getLaunchUrl&&A.getLaunchUrl().then(r=>r&&r.url&&openExternal(r.url)).catch(()=>{})}
 </script></body></html>
