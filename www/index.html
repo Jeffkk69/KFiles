@@ -328,6 +328,11 @@ $('sb').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('crumbs').hidden=!q.hid
 $('q').oninput=e=>{st.q=e.target.value;render()};
 $('grant').onclick=()=>FX.request();document.addEventListener('visibilitychange',()=>!document.hidden&&boot());
 // viewer
+// try the system browser; resolves true only if the app actually went to the background
+function openInBrowser(f){return new Promise(res=>{let done=0;const fin=v=>{if(done)return;done=1;document.removeEventListener('visibilitychange',h);clearTimeout(t);res(v)},
+ h=()=>{if(document.hidden)fin(true)},t=setTimeout(()=>{toast('No browser opened it, showing here');fin(false)},1500);
+ document.addEventListener('visibilitychange',h);
+ Promise.resolve().then(()=>FX.open({path:f.path,mime:'text/html'})).catch(()=>{})})}
 async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;b.className='';b.innerHTML='';$('vt').textContent=IMG.has(e)||VID.has(e)?'':f.name;
  try{if(VID.has(e))b.innerHTML=`<video src="${u}" autoplay playsinline></video>`;
  else if(AUD.has(e))b.innerHTML=`<div class="au">🎵<div>${esc(f.name)}</div><audio src="${u}" autoplay></audio></div>`;
@@ -338,7 +343,7 @@ async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=t
  else if(e=='pptx')await pptx(u,b);
  else if(e=='zip')await zip(u,b);
  else if(e=='odt')await odt(u,b);
- else if(/^(html|htm)$/.test(e)&&f.path&&!f.u&&!f.x){try{await FX.open({path:f.path,mime:'text/html'})}catch(x){toast('Could not open in browser')}return}
+ else if(/^(html|htm)$/.test(e)&&f.path&&!f.u&&!f.x&&await openInBrowser(f)){return}
  else if(/^(html|htm)$/.test(e)){const fr=document.createElement('iframe');fr.sandbox='allow-same-origin';fr.style.cssText='width:100%;height:'+(b.clientHeight||innerHeight-120)+'px;border:0;background:#fff';fr.onload=()=>hookFrame(fr);fr.srcdoc=await(await fetch(u)).text();b.append(fr)}
  else if(TXT.has(e)){b.innerHTML='<pre class="doc"></pre>';b.firstChild.textContent=await(await fetch(u)).text()}
  else return FX.open({path:f.path});
