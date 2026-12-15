@@ -198,6 +198,13 @@ body.barup #hd{padding-bottom:4px}
 #vb video{touch-action:none}
 /* the brightness filter makes the video its own layer; keep the controls above it */
 #v.video header{z-index:5}#vm{z-index:6}#hud{z-index:7}
+/* see-through video controls */
+#v.video header{background:linear-gradient(transparent,#0006)}
+#v.video .vr button{background:#ffffff22;color:#fff;backdrop-filter:none}
+#v.video .vr button small,#v.video #vt,#v.video .seek{color:#fff;text-shadow:0 1px 3px #000}
+#v.video #pp{background:#3fb8a899;color:#fff}
+#v.video #sr::-webkit-slider-runnable-track{background:#ffffff40}
+#v.video .vr button i{text-shadow:0 1px 3px #0008}
 </style></head><body>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
 <div id="btns"><button id="home"><i>🏠</i><small>Home</small></button><button id="sb"><i>🔍</i><small>Search</small></button><button id="fab"><i>＋</i><small>New</small></button>
@@ -418,7 +425,7 @@ function controls(m){$('mc').hidden=$('vs').hidden=false;setSpeed(1);$('v').clas
  ['timeupdate','durationchange','seeked'].forEach(t=>m.addEventListener(t,show));['play','pause','emptied'].forEach(t=>m.addEventListener(t,state));
  m.addEventListener('error',()=>toast('Can’t play this file. Try Open.'));
  $('sr').oninput=()=>{drag=1;if(isFinite(m.duration))m.currentTime=$('sr').value/1000*m.duration};$('sr').onchange=()=>drag=0;
- if(m.tagName=='VIDEO')m.onclick=()=>{if(gMoved)return;if(!$('vm').hidden){$('vm').hidden=true;arm()}else if($('v').classList.contains('clean')||m.paused)arm();else hideControls()};show();state()}
+ if(m.tagName=='VIDEO')m.onclick=()=>{if(gMoved)return;if(!$('vm').hidden){$('vm').hidden=true;arm();return}m.paused?m.play():m.pause();hud(m.paused?'⏸ Paused':'▶ Playing')};show();state()}
 $('pp').onclick=()=>{const m=media();m&&(m.paused?m.play():m.pause())};
 $('bk').onclick=()=>{const m=media();if(m)m.currentTime=Math.max(0,m.currentTime-10)};
 $('fw').onclick=()=>{const m=media();if(m)m.currentTime=Math.min(isFinite(m.duration)?m.duration:1e9,m.currentTime+10)};
@@ -480,7 +487,7 @@ const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
 $('vb').addEventListener('touchstart',e=>{if(e.touches.length==1)multi=false;else if(e.touches.length==2){multi=true;pinch={d:gap(e.touches),k:zk}}},{passive:true});
 $('vb').addEventListener('touchmove',e=>{if(!pinch||e.touches.length<2)return;e.preventDefault();const t=e.touches;zoom(pinch.k*gap(t)/pinch.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)},{passive:false});
 ['touchend','touchcancel'].forEach(n=>$('vb').addEventListener(n,e=>{if(e.touches.length<2)pinch=null},{passive:true}));
-$('vb').addEventListener('dblclick',e=>{if(gMoved)return;const vd=e.target.closest('video');if(vd){vd.paused?vd.play():vd.pause();hud(vd.paused?'⏸ Paused':'▶ Playing');return}if(!e.target.closest('textarea,.tabs'))zoom(zk>1?1:2.5,e.clientX,e.clientY)});
+$('vb').addEventListener('dblclick',e=>{if(gMoved)return;if(e.target.closest('video'))return;if(!e.target.closest('textarea,.tabs'))zoom(zk>1?1:2.5,e.clientX,e.clientY)});
 // ---- theme ----
 const light=()=>document.documentElement.classList.contains('light');
 function setTheme(on){document.documentElement.classList.toggle('light',on);localStorage.fx_theme=on?'light':'dark'}
