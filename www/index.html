@@ -340,6 +340,7 @@ function openInBrowser(f){return new Promise(res=>{let done=0;const fin=v=>{if(d
  h=()=>{if(document.hidden)fin(true)},t=setTimeout(()=>{toast('No browser opened it, showing here');fin(false)},1500);
  document.addEventListener('visibilitychange',h);
  Promise.resolve().then(()=>FX.open({path:f.path,mime:'text/html'})).catch(()=>{})})}
+async function installApk(p){try{const r=FX.install?await FX.install({path:p}):await FX.open({path:p,mime:'application/vnd.android.package-archive'});if(r&&r.ok===false)toast(r.error||'Install blocked - allow installs from this app in Settings')}catch(x){toast('Could not start install')}}
 async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;b.className='';b.innerHTML='';$('vt').textContent=IMG.has(e)||VID.has(e)?'':f.name;
  try{if(VID.has(e))b.innerHTML=`<video src="${u}" autoplay playsinline></video>`;
  else if(AUD.has(e))b.innerHTML=`<div class="au">🎵<div>${esc(f.name)}</div><audio src="${u}" autoplay></audio></div>`;
@@ -353,6 +354,7 @@ async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=t
  else if(/^(html|htm)$/.test(e)&&f.path&&!f.u&&!f.x&&await openInBrowser(f)){return}
  else if(/^(html|htm)$/.test(e)){const fr=document.createElement('iframe');fr.sandbox='allow-same-origin';fr.style.cssText='width:100%;height:'+(b.clientHeight||innerHeight-120)+'px;border:0;background:#fff';fr.onload=()=>hookFrame(fr);fr.srcdoc=await(await fetch(u)).text();b.append(fr)}
  else if(TXT.has(e)){b.innerHTML='<pre class="doc"></pre>';b.firstChild.textContent=await(await fetch(u)).text()}
+ else if(e=='apk')return installApk(f.path);
  else return FX.open({path:f.path});
  $('v').hidden=false;post(f,e)}catch(x){$('v').hidden=true;toast('Could not open file')}}
 async function pdf(u,b){$('v').hidden=false;const L=await import('./pdf.min.mjs');L.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';
@@ -454,7 +456,7 @@ async function empty(){if(confirm('Permanently delete everything in the recycle 
 async function newTxt(){if(st.home||st.virt)return toast('Open a folder first');const n=await askText('File name','note.txt');if(n){await FX.write({path:join(st.cwd,n),data:''});go(st.cwd)}}
 let VM=false;
 async function more(P){const showV=VM;VM=false;const one=P.length==1,bin=P[0].startsWith(TR()+'/'),o=[
- ['Open with…',()=>FX.open({path:P[0]})],['Share',()=>FX.share({paths:P})],
+ ...(one&&/\.apk$/i.test(P[0])?[['Install',()=>installApk(P[0])]]:[]),['Open with…',()=>FX.open({path:P[0]})],['Share',()=>FX.share({paths:P})],
  ['Compress to ZIP',async()=>{const n=await askText('ZIP name',(one?P[0].split('/').pop():'Archive')+'.zip');if(n){const r=await FX.zip({paths:P,to:join(st.cwd,n)});toast(r.ok?'Created '+n:'ZIP failed');go(st.cwd)}}],
  ['Extract here',async()=>{for(const p of P)if(/\.zip$/i.test(p)){const r=await FX.unzip({from:p,to:p.replace(/\.zip$/i,'')});toast(r.ok?'Extracted':'Extract failed')}go(st.cwd)}],
  ['Properties',async()=>{let b=0,n=0;for(const p of P){const r=await FX.size({path:p});b+=r.bytes;n+=r.count}const f=st.items.find(x=>x.path==P[0]);
