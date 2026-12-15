@@ -1,0 +1,23 @@
+{
+  "name": "nimbus-weather",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nimbus - open-data weather app (Capacitor, no API keys)",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "npm run build && npx http-server www -p 8080 -c-1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/geolocation": "^6.0.0",
+    "@capacitor/local-notifications": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.0",
+    "@capacitor/cli": "^6.0.0"
+  }
+}
