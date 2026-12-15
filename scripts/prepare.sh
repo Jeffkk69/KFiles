@@ -20,6 +20,14 @@ s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
 s=s.replace('</application>','<provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fxprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/fx_paths"/></provider></application>')
 open(p,'w').write(s)
 P
+# let Android offer this app (and let you pick it as default) for opening files and folders
+python3 - <<'P'
+p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
+f='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="file"/><data android:scheme="content"/><data android:mimeType="*/*"/></intent-filter>'
+f+='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content"/><data android:scheme="file"/><data android:mimeType="vnd.android.document/directory"/><data android:mimeType="resource/folder"/><data android:mimeType="inode/directory"/></intent-filter>'
+s=s.replace('</activity>',f+'</activity>',1)
+open(p,'w').write(s)
+P
 mkdir -p android/app/src/main/res/xml
 echo '<paths><root-path name="r" path="."/></paths>' > android/app/src/main/res/xml/fx_paths.xml
 # app icon: one PNG (icon/icon.png) replaces all of Capacitor's default launcher icons
