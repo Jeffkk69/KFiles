@@ -182,6 +182,16 @@ public class FXPlugin extends Plugin {
       JSObject o = new JSObject(); o.put("ok", false); o.put("error", "Install failed: " + e); c.resolve(o);
     }
   }
+  // lock the screen to portrait / landscape for the video player ("auto" frees it again)
+  @PluginMethod public void orient(final PluginCall c) {
+    final String m = c.getString("mode", "auto");
+    getActivity().runOnUiThread(new Runnable() { public void run() {
+      int o = m.equals("land") ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            : m.equals("port") ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+      getActivity().setRequestedOrientation(o); c.resolve();
+    }});
+  }
   private void copyFile(File a, File b) throws java.io.IOException {
     try (java.io.InputStream in = new java.io.FileInputStream(a); java.io.OutputStream out = new java.io.FileOutputStream(b)) {
       byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
