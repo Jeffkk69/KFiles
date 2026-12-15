@@ -1,9 +1,1 @@
-{
-  "appId": "com.nimbus.weather",
-  "appName": "Nimbus",
-  "webDir": "www",
-  "server": { "androidScheme": "https" },
-  "plugins": {
-    "CapacitorHttp": { "enabled": true }
-  }
-}
+{"appId":"com.jeff.filex","appName":"Files","webDir":"www"}
