@@ -83,6 +83,7 @@ body.barup #hd{padding-bottom:4px}
 .grid .nm b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;font-size:13px}
 .ic.th{background:var(--s2)}
 .ic img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ic.th.apkt{background:none}.ic.apkt img{object-fit:contain;padding:8%;box-sizing:border-box}
 .ic.doct img{object-fit:cover;object-position:top;background:#fff}
 .ic pre{position:absolute;inset:0;margin:0;padding:4px;background:#fff;color:#222;font:5px/1.3 ui-monospace,monospace;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden}
 .grid .ic pre{font-size:8px;padding:6px}
@@ -236,7 +237,9 @@ const ext=n=>(n.split('.').pop()||'').toLowerCase(),esc=s=>s.replace(/[&<>"]/g,c
 const url=p=>C.convertFileSrc?C.convertFileSrc('file://'+p.split('/').map(encodeURIComponent).join('/')):p;
 const sz=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
 const join=(a,b)=>a.replace(/\/$/,'')+'/'+b,parent=p=>p.replace(/\/[^/]*$/,'')||'/';
-function icon(f){if(f.dir)return'📁';const e=ext(f.name);return VID.has(e)?'🎬':AUD.has(e)?'🎵':IMG.has(e)?'🖼️':e=='pdf'?'📕':e=='docx'||e=='doc'||e=='odt'?'📘':/^(xlsx|xls|csv|ods)$/.test(e)?'📊':e=='pptx'?'📙':/^(html|htm)$/.test(e)?'🌐':TXT.has(e)?'📄':e=='apk'?'🤖':/^(zip|rar|7z|tar|gz)$/.test(e)?'🗜️':'📃'}
+const ZIPSVG=(()=>{let t='';for(let y=17;y<37;y+=4)t+=`<rect x="29" y="${y}" width="3" height="2"/><rect x="32" y="${y+2}" width="3" height="2"/>`;
+ return`<svg viewBox="0 0 64 64" style="width:100%;height:100%;display:block"><path d="M6 14a4 4 0 0 1 4-4h14l6 6h24a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#c98f2b"/><path d="M6 24h52v26a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#f3bf4c"/><g fill="#4a3b20">${t}</g><rect x="28.5" y="37" width="7" height="7" rx="2" fill="#9aa3ad"/><rect x="30" y="44" width="4" height="8" rx="1.5" fill="#d3d9de" stroke="#7b858f" stroke-width=".8"/></svg>`})();
+function icon(f){if(f.dir)return'📁';const e=ext(f.name);if(/^(zip|rar|7z|tar|gz)$/.test(e))return ZIPSVG;return VID.has(e)?'🎬':AUD.has(e)?'🎵':IMG.has(e)?'🖼️':e=='pdf'?'📕':e=='docx'||e=='doc'||e=='odt'?'📘':/^(xlsx|xls|csv|ods)$/.test(e)?'📊':e=='pptx'?'📙':/^(html|htm)$/.test(e)?'🌐':TXT.has(e)?'📄':e=='apk'?'🤖':/^(zip|rar|7z|tar|gz)$/.test(e)?'🗜️':'📃'}
 function toast(m){const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2200)}
 async function boot(){const a=await FX.access();$('perm').hidden=a.ok;$('list').hidden=!a.ok;$('fab').hidden=!a.ok;if(!a.ok)return;
  if(!st.roots.length){st.roots=(await FX.roots()).roots;VAULT=(await FX.vault()).path}if(!st.cwd)goHome()}
@@ -256,7 +259,7 @@ function bar(){const b=$('bar'),n=st.sel.size;b.hidden=!(n||st.clip);document.bo
  :st.clip?`<button data-a="paste">Paste here (${st.clip.paths.length})</button><button data-a="no">Cancel</button>`:''}
 // thumbnails: built lazily for visible items, two at a time, cached in memory
 const TC=new Map(),TQ=[];let tbusy=0,tio;
-const thType=f=>{if(f.dir)return'';const e=ext(f.name);return IMG.has(e)?'img':VID.has(e)?'vid':e=='pdf'?(f.size<6e7?'pdf':''):/^(docx|pptx|xlsx|xls|ods|odt|zip)$/.test(e)?(f.size<1.5e7?'zipdoc':''):TXT.has(e)?'txt':''};
+const thType=f=>{if(f.dir)return'';const e=ext(f.name);return IMG.has(e)?'img':VID.has(e)?'vid':e=='pdf'?(f.size<6e7?'pdf':''):/^(docx|pptx|xlsx|xls|ods|odt)$/.test(e)?(f.size<1.5e7?'zipdoc':''):e=='apk'?'apk':TXT.has(e)?'txt':''};
 const tkey=f=>f.path+'|'+f.mtime+'|'+f.size;
 function thumbs(a){tio&&tio.disconnect();TQ.length=0;
  tio=new IntersectionObserver(es=>{es.forEach(x=>{if(!x.isIntersecting)return;tio.unobserve(x.target);TQ.push(x.target)});tpump()},{root:$('list'),rootMargin:'200px'});
@@ -266,8 +269,8 @@ function tpump(){while(tbusy<2&&TQ.length){const el=TQ.shift();if(!el.isConnecte
  if(TC.has(k)){paint(el,TC.get(k));continue}
  tbusy++;Promise.race([makeThumb(f),new Promise((_,n)=>setTimeout(()=>n(),10000))]).catch(()=>null).then(r=>{TC.set(k,r);if(TC.size>600)TC.delete(TC.keys().next().value);el.isConnected&&paint(el,r);tbusy--;tpump()})}}
 function paint(el,r){if(!r)return;const f=el._f,t=thType(f);el.textContent='';el.classList.add('th');
- if(r.text!=null){const p=document.createElement('pre');p.textContent=r.text;el.append(p)}else{const i=new Image();i.src=r.src;el.append(i);if(t!='img'&&t!='vid')el.classList.add('doct')}
- if(t!='img'){const m=document.createElement('em');m.textContent=t=='vid'?'▶':icon(f);el.append(m)}}
+ if(r.text!=null){const p=document.createElement('pre');p.textContent=r.text;el.append(p)}else{const i=new Image();i.src=r.src;el.append(i);if(t=='apk')el.classList.add('apkt');else if(t!='img'&&t!='vid')el.classList.add('doct')}
+ if(t!='img'&&t!='apk'){const m=document.createElement('em');m.textContent=t=='vid'?'▶':icon(f);el.append(m)}}
 function shrink(src,w,h){if(!w||!h)return null;const k=Math.min(1,320/Math.min(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return{src:c.toDataURL('image/jpeg',.75)}}
 async function head(u){const r=await fetch(u);if(!r.body)return(await r.text()).slice(0,900);const rd=r.body.getReader(),{value}=await rd.read();rd.cancel();return value?new TextDecoder().decode(value.slice(0,900)):''}
@@ -277,6 +280,7 @@ function vthumb(u){return new Promise((res,rej)=>{const v=document.createElement
 async function makeThumb(f){const t=thType(f),e=ext(f.name),u=url(f.path);
  if(t=='img'){const i=new Image();i.src=u;await i.decode();return shrink(i,i.naturalWidth||320,i.naturalHeight||320)}
  if(t=='vid')return vthumb(u);
+ if(t=='apk'){const r=await FX.apkIcon({path:f.path});return r&&r.png?{src:'data:image/png;base64,'+r.png}:null}
  if(t=='txt'){const x=await head(u);return x.trim()?{text:x}:null}
  if(t=='pdf'){const L=await import('./pdf.min.mjs');L.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';const task=L.getDocument(u);
   try{const p=await(await task.promise).getPage(1),vp=p.getViewport({scale:320/p.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
@@ -284,7 +288,6 @@ async function makeThumb(f){const t=thType(f),e=ext(f.name),u=url(f.path);
  const data=await bytes(u);
  if(e=='xlsx'||e=='xls'||e=='ods'){const w=XLSX.read(data,{sheetRows:14});return{text:XLSX.utils.sheet_to_csv(w.Sheets[w.SheetNames[0]],{FS:'  '}).slice(0,900)}}
  const z=await JSZip.loadAsync(data);
- if(e=='zip')return{text:Object.keys(z.files).slice(0,14).join('\n')};
  const pic=z.file(/(^|\/)thumbnail\.(jpe?g|png)$/i)[0];
  if(pic)return{src:'data:image/'+(/png$/i.test(pic.name)?'png':'jpeg')+';base64,'+await pic.async('base64')};
  if(e=='docx'){const r=await mammoth.extractRawText({arrayBuffer:data});return{text:r.value.replace(/\n{2,}/g,'\n').slice(0,900)}}
