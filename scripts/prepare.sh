@@ -49,7 +49,7 @@ for k in ('android:configChanges','android:theme'):
     v=re.search(k+r'="([^"]*)"',t)
     if v: at+=' %s="%s"'%(k,v.group(1))
 f=lambda a:'<intent-filter><action android:name="android.intent.action.%s"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.OPENABLE"/><data android:mimeType="*/*"/></intent-filter>'%a
-act='<activity android:name=".PickerActivity" android:exported="true" android:label="Files" android:icon="@mipmap/ic_launcher" android:launchMode="standard"'+at+'>'+f('GET_CONTENT')+f('PICK')+'</activity>'
+act='<activity android:name=".PickerActivity" android:exported="true" android:label="kfiles" android:icon="@mipmap/ic_launcher" android:launchMode="standard"'+at+'>'+f('GET_CONTENT')+f('PICK')+'</activity>'
 s=s.replace('</application>',act+'</application>',1)
 open(p,'w').write(s)
 P
