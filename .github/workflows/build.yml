@@ -11,6 +11,11 @@ jobs:
         with: {distribution: temurin, java-version: 17}
       - run: npm install
       - run: bash scripts/prepare.sh
+      - name: Allow APK installs
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q REQUEST_INSTALL_PACKAGES $M || sed -i '0,/<application/s//<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\/>\n    <application/' $M
+          grep REQUEST_INSTALL_PACKAGES $M
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with: {name: Files-apk, path: android/app/build/outputs/apk/debug/app-debug.apk}
