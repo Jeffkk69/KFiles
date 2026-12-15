@@ -22,9 +22,10 @@ open(p,'w').write(s)
 P
 mkdir -p android/app/src/main/res/xml
 echo '<paths><root-path name="r" path="."/></paths>' > android/app/src/main/res/xml/fx_paths.xml
-# app icon: replace Capacitor's default launcher icons with ours (icon/res in the repo)
+# app icon: one PNG (icon/icon.png) replaces all of Capacitor's default launcher icons
 R=android/app/src/main/res
-rm -f $R/mipmap-*/ic_launcher*
-rm -rf $R/mipmap-anydpi-v26
-cp -r icon/res/. $R/
+rm -rf $R/mipmap-*
+mkdir -p $R/mipmap-xxxhdpi
+cp icon/icon.png $R/mipmap-xxxhdpi/ic_launcher.png
+sed -i 's#@mipmap/ic_launcher_round#@mipmap/ic_launcher#g' android/app/src/main/AndroidManifest.xml
 npx cap sync android
