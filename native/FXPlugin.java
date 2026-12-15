@@ -142,9 +142,34 @@ public class FXPlugin extends Plugin {
         s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(s);
         JSObject o = new JSObject(); o.put("ok", false); o.put("error", "Allow installs from this app, then tap the APK again"); c.resolve(o); return;
       }
-      Intent i = new Intent(Intent.ACTION_VIEW); i.setDataAndType(uri(p), "application/vnd.android.package-archive");
-      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i); done(c, true);
-    } catch (Exception e) { done(c, false); }
+      File f = new File(p);
+      if (!f.isFile()) { JSObject o = new JSObject(); o.put("ok", false); o.put("error", "APK file not found"); c.resolve(o); return; }
+      Uri u;
+      try { u = uri(p); }
+      catch (IllegalArgumentException e) {
+        // the file is outside the FileProvider paths: copy it to cache (which is always shared) and install the copy
+        File dir = new File(getContext().getCacheDir(), "apk"); dir.mkdirs();
+        File t = new File(dir, "install.apk"); copyFile(f, t); u = uri(t.getAbsolutePath());
+      }
+      Intent i = new Intent(Intent.ACTION_INSTALL_PACKAGE); i.setData(u);
+      i.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+      for (android.content.pm.ResolveInfo r : getContext().getPackageManager().queryIntentActivities(i, 0))
+        getContext().grantUriPermission(r.activityInfo.packageName, u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      try { getContext().startActivity(i); }
+      catch (android.content.ActivityNotFoundException e) {
+        Intent v = new Intent(Intent.ACTION_VIEW); v.setDataAndType(u, "application/vnd.android.package-archive");
+        v.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(v);
+      }
+      done(c, true);
+    } catch (Exception e) {
+      JSObject o = new JSObject(); o.put("ok", false); o.put("error", "Install failed: " + e); c.resolve(o);
+    }
+  }
+  private void copyFile(File a, File b) throws java.io.IOException {
+    try (java.io.InputStream in = new java.io.FileInputStream(a); java.io.OutputStream out = new java.io.FileOutputStream(b)) {
+      byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+    }
   }
   @PluginMethod public void share(PluginCall c) {
     try {
