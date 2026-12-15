@@ -275,7 +275,9 @@ body.barup #hd{padding-bottom:4px}
 .empty{grid-column:1/-1;width:100%;box-sizing:border-box;padding:0 24px}
 #list:has(>.empty){display:flex;align-items:center;justify-content:center;padding-bottom:12px}
 #list>.empty{margin:0}
+#pk{order:-1;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-bottom:1px solid #8884;font-weight:600}#pk[hidden]{display:none}#pk span{flex:1}#pk button{border:0;border-radius:16px;padding:8px 14px;font:inherit;background:#8883;color:inherit}#pk #pkd{background:#3b6fd4;color:#fff}
 </style></head><body>
+<div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
 <div id="btns"><button id="home"><i>🏠</i><small>Home</small></button><button id="sb"><i>🔍</i><small>Search</small></button><button id="fab"><i>＋</i><small>New</small></button>
 <button id="sc"><i>📷</i><small>Scan</small></button><button id="vw"><i>▦</i><small>View</small></button><button id="so"><i>⇅</i><small>Sort</small></button><button id="mo"><i>⋮</i><small>More</small></button></div></header>
@@ -294,7 +296,7 @@ body.barup #hd{padding-bottom:4px}
 <div id="C" hidden><canvas id="cc"></canvas><div class="cb"><button id="cx">Cancel</button><button id="cf">Full frame</button><button id="ca">Use crop</button></div></div>
 <script src="pdf-lib.min.js"></script><script src="mammoth.browser.min.js"></script><script src="xlsx.full.min.js"></script><script src="jszip.min.js"></script>
 <script>
-const $=id=>document.getElementById(id),C=window.Capacitor||{},FX=(C.Plugins||{}).FX||mock();
+let PICK=null;const $=id=>document.getElementById(id),C=window.Capacitor||{},FX=(C.Plugins||{}).FX||mock();
 const EX=s=>new Set(s.split(' '));
 const VID=EX('mp4 mkv webm 3gp mov m4v avi'),AUD=EX('mp3 m4a aac wav ogg oga opus flac amr'),IMG=EX('jpg jpeg png gif webp bmp svg heic'),
 TXT=EX('txt md json xml csv log html htm js css ini yml yaml java kt py sh'),
@@ -321,7 +323,7 @@ function render(){
  const l=$('list');l.className=st.view=='grid'?'grid':'';
  l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}${!f.dir&&(IMG.has(ext(f.name))||VID.has(ext(f.name)))?' pv':''}" data-p="${esc(f.path)}"><div class="ic">${icon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${st.view=='list'?`<small>${st.virt?esc(parent(f.path))+' · ':''}${new Date(f.mtime).toLocaleDateString()}${f.dir?'':' · '+sz(f.size)}</small>`:''}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
  l._a=a;thumbs(a);bar()}
-function bar(){const b=$('bar'),n=st.sel.size;b.hidden=!(n||st.clip);document.body.classList.toggle('picking',!!n);document.body.classList.toggle('barup',!!(n||st.clip));
+function bar(){const b=$('bar'),n=st.sel.size;b.hidden=!!PICK||!(n||st.clip);if(PICK){$('pkd').hidden=!n;$('pkd').textContent='Select ('+n+')';document.body.classList.remove('picking','barup');return}document.body.classList.toggle('picking',!!n);document.body.classList.toggle('barup',!!(n||st.clip));
  b.innerHTML=n?`<button data-a="copy">Copy</button><button data-a="cut">Cut</button><button data-a="ren">Rename</button><button data-a="del">Delete</button><button data-a="more">⋯</button>`
  :st.clip?`<button data-a="paste">Paste here (${st.clip.paths.length})</button><button data-a="no">Cancel</button>`:''}
 // thumbnails: built lazily for visible items, two at a time, cached in memory
@@ -378,10 +380,10 @@ async function homeTap(h){const{p,c,b}=h.dataset;
  if(!f)return toast('Bookmarked item not found');f.dir?go(b):view({...f,path:b})}
 // taps & long-press
 let tm,lp=0;const L=$('list');
-L.addEventListener('touchstart',e=>{const i=e.target.closest('.it');if(!i)return;lp=0;tm=setTimeout(()=>{lp=1;st.sel.add(i.dataset.p);render();navigator.vibrate&&navigator.vibrate(20)},450)},{passive:true});
+L.addEventListener('touchstart',e=>{const i=e.target.closest('.it');if(!i)return;lp=0;tm=setTimeout(()=>{if(PICK&&!PICK.multi)return;lp=1;st.sel.add(i.dataset.p);render();navigator.vibrate&&navigator.vibrate(20)},450)},{passive:true});
 ['touchend','touchmove','touchcancel'].forEach(t=>L.addEventListener(t,()=>clearTimeout(tm),{passive:true}));
 L.addEventListener('click',e=>{if(st.home){const h=e.target.closest('.hm');if(h)homeTap(h);return}if(lp){lp=0;return}const i=e.target.closest('.it');if(!i)return;const p=i.dataset.p,f=L._a.find(x=>x.path==p);
- if(st.sel.size){st.sel.has(p)?st.sel.delete(p):st.sel.add(p);render()}else if(f.dir)go(p);else view(f)});
+ if(st.sel.size){st.sel.has(p)?st.sel.delete(p):st.sel.add(p);render()}else if(f.dir)go(p);else if(PICK)pickDone([p]);else view(f)});
 $('crumbs').onclick=e=>{if(vlp){vlp=0;return}const s=e.target.closest('span');if(s&&s.dataset.p)go(s.dataset.p)};
 $('bar').onclick=async e=>{const a=e.target.dataset.a,P=[...st.sel];if(!a)return;
  if(a=='all'){st.items.forEach(f=>st.sel.add(f.path));render()}
@@ -476,7 +478,7 @@ function autoStep(n){ // n = fresh detected outline (0-1 coords) or null; return
  if(stab&&qMove(n,stab.q)<.025){const p=(Date.now()-stab.t)/HOLD;if(p>=1){stab=null;armed=false;capQ={q:n,t:Date.now()};snap();return 0}return p}
  stab={q:n,t:Date.now()};return 0}
 $('sg').onchange=async e=>{for(const f of e.target.files){const i=new Image();i.src=URL.createObjectURL(f);await i.decode();scan(i,i.naturalWidth,i.naturalHeight)}e.target.value=''};
-$('st').onclick=async e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const f=await pick([['Adjust corners',()=>adjust(i)],['Change color…',async()=>{const f=await pick(MODES.map(([k,n])=>[(k==pages[i].mode?'✓ ':'')+n,()=>k]));f&&recolor(i,f())}],['Rotate 90°',()=>rot(i)],['Move left',()=>mv(i,-1)],['Move right',()=>mv(i,1)],['Remove page',()=>{pages.splice(i,1);scThumbs()}]]);f&&f()};
+$('st').onclick=e=>{const i=+e.target.dataset.i;if(isNaN(i))return;pvSel=i;pvDraw();PV.hidden=false};
 function mkpdf(pgs){const enc=new TextEncoder(),parts=[],off=[];let len=0;
  const add=x=>{const u=typeof x=='string'?enc.encode(x):x;parts.push(u);len+=u.length},obj=(n,x)=>{off[n]=len;add(n+' 0 obj\n'+x+'\nendobj\n')},N=pgs.length;
  add('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');
@@ -776,6 +778,9 @@ async function openExternal(uri){try{await ready;
   const b=await r.blob();st.home=0;st.virt='Opened file';st.items=[];render();return view({name:nm,path:'/'+nm,size:b.size,mtime:Date.now(),u:URL.createObjectURL(b)})}
  }catch(e){toast('Could not open file')}}
 const A=C.Plugins&&C.Plugins.App;
+function pickDone(P){P=P.filter(x=>{const f=(L._a||[]).find(y=>y.path==x);return !f||!f.dir});if(!P.length)return;FX.pick({paths:P}).then(r=>{if(r&&r.ok===false)toast('Could not return file')}).catch(()=>toast('Could not return file'))}
+$('pkc').onclick=()=>FX.cancel&&FX.cancel();$('pkd').onclick=()=>pickDone([...st.sel]);
+if(FX.mode)FX.mode().then(m=>{if(m&&m.pick){PICK=m;$('pk').hidden=false;$('pkt').textContent=m.multi?'Choose files':'Choose a file';bar()}}).catch(()=>{});
 const ready=boot();
 if(A){A.addListener('appUrlOpen',e=>e&&e.url&&openExternal(e.url));A.getLaunchUrl&&A.getLaunchUrl().then(r=>r&&r.url&&openExternal(r.url)).catch(()=>{})}
 </script></body></html>
