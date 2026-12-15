@@ -21,10 +21,10 @@ s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
 s=s.replace('</application>','<provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fxprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/fx_paths"/></provider></application>')
 open(p,'w').write(s)
 P
-# let Android offer this app (and let you pick it as default) for opening files and folders
+# let Android offer this app (not for web pages, which belong in a browser) (and let you pick it as default) for opening files and folders
 python3 - <<'P'
 p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
-f='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="file"/><data android:scheme="content"/><data android:mimeType="*/*"/></intent-filter>'
+f='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="file"/><data android:scheme="content"/><data android:mimeType="image/*"/><data android:mimeType="video/*"/><data android:mimeType="audio/*"/><data android:mimeType="application/pdf"/><data android:mimeType="text/plain"/><data android:mimeType="text/csv"/><data android:mimeType="text/markdown"/><data android:mimeType="application/json"/><data android:mimeType="application/zip"/><data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document"/><data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/><data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation"/><data android:mimeType="application/vnd.oasis.opendocument.text"/></intent-filter>'
 f+='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content"/><data android:scheme="file"/><data android:mimeType="vnd.android.document/directory"/><data android:mimeType="resource/folder"/><data android:mimeType="inode/directory"/></intent-filter>'
 s=s.replace('</activity>',f+'</activity>',1)
 # show up in the system file picker under "Browse files in other apps"
