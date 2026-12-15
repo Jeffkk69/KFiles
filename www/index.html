@@ -205,6 +205,7 @@ body.barup #hd{padding-bottom:4px}
 #v.video #pp{background:#3fb8a899;color:#fff}
 #v.video #sr::-webkit-slider-runnable-track{background:#ffffff40}
 #v.video .vr button i{text-shadow:0 1px 3px #0008}
+#sm{font-size:13px;line-height:1.2;padding:8px 6px;border-radius:10px;background:var(--s2);min-width:64px}
 </style></head><body>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
 <div id="btns"><button id="home"><i>🏠</i><small>Home</small></button><button id="sb"><i>🔍</i><small>Search</small></button><button id="fab"><i>＋</i><small>New</small></button>
@@ -218,7 +219,7 @@ body.barup #hd{padding-bottom:4px}
 <div class="vr"><button id="bk"><i>⏪</i><small>Back 10s</small></button><button id="pp"><i>▶</i><small>Play</small></button><button id="fw"><i>⏩</i><small>Ahead 10s</small></button></div></div>
 <div class="vr"><button id="vx"><i>✕</i><small>Close</small></button><button id="vp"><i>⏮</i><small>Previous</small></button><button id="vn"><i>⏭</i><small>Next</small></button><button id="vs" aria-label="Playback speed" hidden><i>1×</i><small>Speed</small></button><button id="ve" hidden><i>✎</i><small>Edit</small></button><button id="vo"><i>↗</i><small>Open</small></button></div></header><div id="vb"></div></div>
 <div id="S" hidden><div id="svw"><video id="sv" autoplay playsinline muted></video><canvas id="so2"></canvas></div><div id="st"></div>
-<div id="sbar"><button id="sx">✕</button><label class="gl">🖼️<input id="sg" type="file" accept="image/*" multiple hidden></label><button id="sk"></button><label class="fl"><input id="sf" type="checkbox" checked> Document</label><label class="fl"><input id="sl" type="checkbox"> Vault</label><button id="sd" disabled>Save PDF</button></div></div>
+<div id="sbar"><button id="sx">✕</button><label class="gl">🖼️<input id="sg" type="file" accept="image/*" multiple hidden></label><button id="sk"></button><button id="sm"></button><button id="sd" disabled>Save PDF</button></div></div>
 <div id="C" hidden><canvas id="cc"></canvas><div class="cb"><button id="cx">Cancel</button><button id="cf">Full frame</button><button id="ca">Use crop</button></div></div>
 <script src="pdf-lib.min.js"></script><script src="mammoth.browser.min.js"></script><script src="xlsx.full.min.js"></script><script src="jszip.min.js"></script>
 <script>
@@ -360,18 +361,24 @@ async function odt(u,b){const x=await(await JSZip.loadAsync(await bytes(u))).fil
  b.className='pg';b.innerHTML='<pre class="doc"></pre>';b.firstChild.textContent=new DOMParser().parseFromString(x.replace(/<text:(p|h)[^>]*>/g,'\n').replace(/<[^>]+>/g,''),'text/html').body.textContent.trim()}
 // scanner
 let pages=[],stream;
-async function scOpen(){pages=[];$('S').hidden=false;scThumbs();
+async function scOpen(){pages=[];modeBtn();$('S').hidden=false;scThumbs();
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}});$('sv').srcObject=stream;live=null;track()}catch(e){toast('Camera unavailable. Use the gallery button.')}}
 function scClose(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;clearTimeout(liveT);live=null;$('so2').width=0;$('S').hidden=true}
+const FILT={color:'none',vivid:'contrast(1.25) saturate(1.2) brightness(1.08)',gray:'grayscale(1) contrast(1.15)',bw:'grayscale(1) contrast(1.7) brightness(1.15)'},
+ MODES=[['color','Color'],['vivid','Enhanced color'],['gray','Grayscale'],['bw','Black & white document']],SHORT={color:'Color',vivid:'Enhanced',gray:'Gray',bw:'B&W doc'};
+let FMODE=localStorage.fx_smode in FILT?localStorage.fx_smode:'bw';
+const modeBtn=()=>$('sm').textContent='🎨 '+SHORT[FMODE];
+$('sm').onclick=async()=>{const f=await pick(MODES.map(([k,n])=>[(k==FMODE?'✓ ':'')+n,()=>k]));if(f){FMODE=f();localStorage.fx_smode=FMODE;modeBtn()}};
+async function recolor(i,m){const p=pages[i],im=new Image();im.src=p.raw;await im.decode();const R=frame(im,im.naturalWidth,im.naturalHeight,1800),O=p.q?warp(R,p.q):R,old=FMODE;FMODE=m;addPage(O,O.width,O.height);FMODE=old;const n=pages.pop();pages[i]={...n,raw:p.raw,q:p.q,r:0};for(let k=0;k<p.r;k++)await rot(i);scThumbs()}
 function addPage(src,w,h){const k=Math.min(1,1800/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
- const x=c.getContext('2d');x.filter=$('sf').checked?'grayscale(1) contrast(1.7) brightness(1.15)':'none';x.drawImage(src,0,0,c.width,c.height);
- pages.push({w:c.width,h:c.height,u:c.toDataURL('image/jpeg',.85)});scThumbs()}
+ const x=c.getContext('2d');x.filter=FILT[FMODE];x.drawImage(src,0,0,c.width,c.height);
+ pages.push({w:c.width,h:c.height,mode:FMODE,u:c.toDataURL('image/jpeg',.85)});scThumbs()}
 function scThumbs(){$('st').innerHTML=pages.map((p,i)=>`<img src="${p.u}" data-i="${i}">`).join('');$('sd').textContent='Save PDF'+(pages.length?` (${pages.length})`:'');$('sd').disabled=!pages.length}
 $('home').onclick=()=>{if(!st.roots.length)return;$('q').hidden=true;$('crumbs').hidden=false;goHome()};
 $('sc').onclick=scOpen;$('sx').onclick=scClose;
 $('sk').onclick=()=>{const v=$('sv');if(v.videoWidth){navigator.vibrate&&navigator.vibrate(15);scan(v,v.videoWidth,v.videoHeight,live&&Date.now()-live.t<600?live.q:null)}};
 $('sg').onchange=async e=>{for(const f of e.target.files){const i=new Image();i.src=URL.createObjectURL(f);await i.decode();scan(i,i.naturalWidth,i.naturalHeight)}e.target.value=''};
-$('st').onclick=async e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const f=await pick([['Adjust corners',()=>adjust(i)],['Rotate 90°',()=>rot(i)],['Move left',()=>mv(i,-1)],['Move right',()=>mv(i,1)],['Remove page',()=>{pages.splice(i,1);scThumbs()}]]);f&&f()};
+$('st').onclick=async e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const f=await pick([['Adjust corners',()=>adjust(i)],['Change color…',async()=>{const f=await pick(MODES.map(([k,n])=>[(k==pages[i].mode?'✓ ':'')+n,()=>k]));f&&recolor(i,f())}],['Rotate 90°',()=>rot(i)],['Move left',()=>mv(i,-1)],['Move right',()=>mv(i,1)],['Remove page',()=>{pages.splice(i,1);scThumbs()}]]);f&&f()};
 function mkpdf(pgs){const enc=new TextEncoder(),parts=[],off=[];let len=0;
  const add=x=>{const u=typeof x=='string'?enc.encode(x):x;parts.push(u);len+=u.length},obj=(n,x)=>{off[n]=len;add(n+' 0 obj\n'+x+'\nendobj\n')},N=pgs.length;
  add('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');
@@ -382,13 +389,21 @@ function mkpdf(pgs){const enc=new TextEncoder(),parts=[],off=[];let len=0;
   off[n+2]=len;add(`${n+2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.b.length}>>\nstream\n`);add(p.b);add('\nendstream\nendobj\n')});
  const T=3*N+3,x=len;add(`xref\n0 ${T}\n0000000000 65535 f \n`);for(let k=1;k<T;k++)add(String(off[k]).padStart(10,'0')+' 00000 n \n');
  add(`trailer\n<</Size ${T}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(parts)}
-$('sd').onclick=async()=>{const n=prompt('PDF name','Scan_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,''));if(!n)return;
+async function addToPdf(){toast('Finding PDFs…');let L=[];try{L=(await FX.search({path:st.roots[0].path,exts:['pdf'],max:300})).files}catch(e){}
+ L=L.filter(f=>!f.dir&&!f.path.startsWith(VAULT)).sort((a,b)=>b.mtime-a.mtime);if(!L.length)return toast('No PDFs found');
+ const f=await pick(L.map(x=>[esc(x.name)+'<br><small style="color:var(--m)">'+esc(parent(x.path))+'</small>',()=>x]));if(!f)return;const t=f();
+ if(!confirm('Add '+pages.length+' page(s) to the end of '+t.name+'?'))return;
+ try{const D=PDFLib.PDFDocument,doc=await D.load(await bytes(url(t.path)));
+  for(const p of pages){const im=await doc.embedJpg(Uint8Array.from(atob(p.u.split(',')[1]),c=>c.charCodeAt(0))),H=Math.round(595*p.h/p.w),pg=doc.addPage([595,H]);pg.drawImage(im,{x:0,y:0,width:595,height:H})}
+  const out=await doc.save(),b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(new Blob([out]))}),w=await FX.write({path:t.path,data:b64});
+  if(!w.ok)return toast('Could not save PDF');scClose();await go(parent(t.path));toast('Added to '+t.name)}catch(e){toast('Could not add to that PDF')}}
+$('sd').onclick=async()=>{const m=await pick([['Save as a new PDF',()=>'new'],['Add to an existing PDF…',()=>'add']]);if(!m)return;if(m()=='add')return addToPdf();const n=prompt('PDF name','Scan_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,''));if(!n)return;
  const blob=mkpdf(pages.map(p=>({w:p.w,h:p.h,b:Uint8Array.from(atob(p.u.split(',')[1]),c=>c.charCodeAt(0))}))),
  b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(blob)}),
- dir=$('sl').checked?join(VAULT,'Scans'):join(st.roots[0].path,'Documents/Scans'),fp=join(dir,n.replace(/\.pdf$/i,'').replace(/[\/\\]/g,'_')+'.pdf'),r=await FX.write({path:fp,data:b64});
+ dir=join(st.roots[0].path,'Documents'),fp=join(dir,n.replace(/\.pdf$/i,'').replace(/[\/\\]/g,'_')+'.pdf'),r=(await FX.mkdir({path:dir}),await FX.write({path:fp,data:b64}));
  if(!r.ok)return toast('Could not save PDF');scClose();await go(dir);if(confirm('Saved. Share it now?'))FX.share({paths:[fp]})};
 // ---- extras ----
-let cur;const CATS=[['Images','🖼️','jpg jpeg png gif webp bmp heic'],['Videos','🎬','mp4 mkv webm 3gp mov m4v avi'],['Audio','🎵','mp3 m4a aac wav ogg opus flac'],['Documents','📘','pdf doc docx xls xlsx ppt pptx txt odt csv'],['APKs','🤖','apk']];
+let cur;const CATS=[['Images','🖼️','jpg jpeg png gif webp bmp heic'],['Videos','🎬','mp4 mkv webm 3gp mov m4v avi'],['Audio','🎵','mp3 m4a aac wav ogg opus flac'],['Documents','📘','pdf doc docx xls xlsx ppt pptx txt odt csv']];
 const favs=()=>JSON.parse(localStorage.fx_fav||'[]'),TR=()=>join(st.roots[0].path,'.FilesTrash'),tmap=()=>JSON.parse(localStorage.fx_trash||'{}');
 function fav(p){if(p.startsWith(VAULT))return toast('Not available in the vault');const a=favs(),i=a.indexOf(p);i<0?a.push(p):a.splice(i,1);localStorage.fx_fav=JSON.stringify(a);toast(i<0?'Bookmarked':'Bookmark removed')}
 function pick(o){return new Promise(r=>{const d=document.createElement('div');d.id='sh';d.innerHTML='<div>'+o.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('')+'</div>';d.onclick=e=>{const i=e.target.dataset.i;d.remove();r(i==null?null:o[i][1])};document.body.append(d)})}
@@ -570,7 +585,7 @@ const frame=(src,w,h,max)=>{const k=Math.min(1,max/Math.max(w,h)),R=document.cre
 function scan(src,w,h,hint){const R=frame(src,w,h,1800),q=detect(R)||(hint&&hint.map(([a,b])=>[a*R.width,b*R.height])),O=q?warp(R,q):R;addPage(O,O.width,O.height);
  Object.assign(pages[pages.length-1],{raw:R.toDataURL('image/jpeg',.9),q,r:0});toast(q?'Page fitted':'No edges found. Tap the page to adjust.')}
 async function adjust(i){const p=pages[i],im=new Image();im.src=p.raw;await im.decode();const R=frame(im,im.naturalWidth,im.naturalHeight,1800),q=await crop(R,p.q);if(!q)return;
- const O=warp(R,q);addPage(O,O.width,O.height);const n=pages.pop();pages[i]={...n,raw:p.raw,q,r:0};for(let k=0;k<p.r;k++)await rot(i);scThumbs()}
+ const O=warp(R,q),old=FMODE;FMODE=p.mode||FMODE;addPage(O,O.width,O.height);FMODE=old;const n=pages.pop();pages[i]={...n,raw:p.raw,q,r:0};for(let k=0;k<p.r;k++)await rot(i);scThumbs()}
 // live outline over the camera preview
 let live=null,liveT;
 function track(){clearTimeout(liveT);if(!stream)return;const v=$('sv'),o=$('so2'),g=o.getContext('2d');o.width=o.clientWidth;o.height=o.clientHeight;
