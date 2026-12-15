@@ -196,6 +196,8 @@ body.barup #hd{padding-bottom:4px}
 #hud{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#000a;color:#fff;border-radius:16px;padding:12px 20px;font-size:22px;font-weight:600;z-index:3;pointer-events:none;text-align:center;white-space:nowrap}
 #hud small{display:block;font-size:14px;font-weight:400;color:#cfd8e3}
 #vb video{touch-action:none}
+/* the brightness filter makes the video its own layer; keep the controls above it */
+#v.video header{z-index:5}#vm{z-index:6}#hud{z-index:7}
 </style></head><body>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
 <div id="btns"><button id="home"><i>🏠</i><small>Home</small></button><button id="sb"><i>🔍</i><small>Search</small></button><button id="fab"><i>＋</i><small>New</small></button>
