@@ -23,6 +23,29 @@ import android.graphics.drawable.Drawable;
 
 @CapacitorPlugin(name = "FX")
 public class FXPlugin extends Plugin {
+  // FileProvider that also reports mime_type and last_modified, which browsers read when uploading.
+  // AndroidManifest: the ".fxprovider" <provider> must use android:name="<package>.FXPlugin$FXProvider"
+  public static class FXProvider extends FileProvider {
+    @Override public android.database.Cursor query(Uri u, String[] proj, String sel, String[] args, String sort) {
+      android.database.Cursor c = super.query(u, null, sel, args, sort);
+      if (proj == null) proj = new String[]{"_display_name", "_size", "mime_type", "last_modified"};
+      android.database.MatrixCursor m = new android.database.MatrixCursor(proj, 1);
+      Object[] row = new Object[proj.length];
+      boolean ok = c.moveToFirst();
+      for (int i = 0; ok && i < proj.length; i++) {
+        int k = c.getColumnIndex(proj[i]);
+        if (proj[i].equals("mime_type")) row[i] = getType(u);
+        else if (proj[i].equals("last_modified")) {
+          try (android.os.ParcelFileDescriptor f = openFile(u, "r")) {
+            row[i] = android.system.Os.fstat(f.getFileDescriptor()).st_mtime * 1000L;
+          } catch (Exception e) {}
+        } else if (k >= 0) row[i] = proj[i].equals("_size") ? (Object) c.getLong(k) : c.getString(k);
+      }
+      if (ok) m.addRow(row);
+      c.close();
+      return m;
+    }
+  }
   // ---- act as a file picker for other apps (PickerActivity): return the chosen file(s) as content:// URIs ----
   @PluginMethod public void mode(PluginCall c) {
     android.app.Activity a = getActivity(); JSObject o = new JSObject();
