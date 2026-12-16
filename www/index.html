@@ -322,14 +322,14 @@ function render(){
  let a=st.items.filter(f=>f.name.toLowerCase().includes(st.q.toLowerCase())&&(st.hid||st.virt||!f.name.startsWith('.')));
  a.sort((x,y)=>y.dir-x.dir||(st.sort=='size'?y.size-x.size:st.sort=='date'?y.mtime-x.mtime:x.name.toLowerCase().localeCompare(y.name.toLowerCase())));
  const l=$('list');l.className=st.view=='grid'?'grid':'';
- l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}${!f.dir&&(IMG.has(ext(f.name))||VID.has(ext(f.name)))?' pv':''}" data-p="${esc(f.path)}"><div class="ic">${icon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${st.view=='list'?`<small>${st.virt?esc(parent(f.path))+' · ':''}${new Date(f.mtime).toLocaleDateString()}${f.dir?'':' · '+sz(f.size)}</small>`:''}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
+ l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}${!f.dir&&(IMG.has(ext(f.name))||VID.has(ext(f.name)))?' pv':''}" data-p="${esc(f.path)}"><div class="ic">${icon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${st.view=='list'?`<small>${st.virt&&!st.zip?esc(parent(f.path))+' · ':''}${new Date(f.mtime).toLocaleDateString()}${f.dir?'':' · '+sz(f.size)}</small>`:''}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
  l._a=a;thumbs(a);bar()}
 function bar(){const b=$('bar'),n=st.sel.size;b.hidden=!!PICK||!(n||st.clip);if(PICK){$('pkd').hidden=!n;$('pkd').textContent='Select ('+n+')';document.body.classList.remove('picking','barup');return}document.body.classList.toggle('picking',!!n);document.body.classList.toggle('barup',!!(n||st.clip));
  b.innerHTML=n?`<button data-a="copy">Copy</button><button data-a="cut">Cut</button><button data-a="ren">Rename</button><button data-a="del">Delete</button><button data-a="more">⋯</button>`
  :st.clip?`<button data-a="paste">Paste here (${st.clip.paths.length})</button><button data-a="no">Cancel</button>`:''}
 // thumbnails: built lazily for visible items, two at a time, cached in memory
 const TC=new Map(),TQ=[];let tbusy=0,tio;
-const thType=f=>{if(f.dir)return'';const e=ext(f.name);return IMG.has(e)?'img':VID.has(e)?'vid':e=='pdf'?(f.size<6e7?'pdf':''):/^(docx|pptx|xlsx|xls|ods|odt)$/.test(e)?(f.size<1.5e7?'zipdoc':''):e=='apk'?'apk':TXT.has(e)?'txt':''};
+const thType=f=>{if(f.dir||st.zip)return'';const e=ext(f.name);return IMG.has(e)?'img':VID.has(e)?'vid':e=='pdf'?(f.size<6e7?'pdf':''):/^(docx|pptx|xlsx|xls|ods|odt)$/.test(e)?(f.size<1.5e7?'zipdoc':''):e=='apk'?'apk':TXT.has(e)?'txt':''};
 const tkey=f=>f.path+'|'+f.mtime+'|'+f.size;
 function thumbs(a){tio&&tio.disconnect();TQ.length=0;
  tio=new IntersectionObserver(es=>{es.forEach(x=>{if(!x.isIntersecting)return;tio.unobserve(x.target);TQ.push(x.target)});tpump()},{root:$('list'),rootMargin:'200px'});
@@ -381,11 +381,11 @@ async function homeTap(h){const{p,c,b}=h.dataset;
  if(!f)return toast('Bookmarked item not found');f.dir?go(b):view({...f,path:b})}
 // taps & long-press
 let tm,lp=0;const L=$('list');
-L.addEventListener('touchstart',e=>{const i=e.target.closest('.it');if(!i)return;lp=0;tm=setTimeout(()=>{if(PICK&&!PICK.multi)return;lp=1;st.sel.add(i.dataset.p);render();navigator.vibrate&&navigator.vibrate(20)},450)},{passive:true});
+L.addEventListener('touchstart',e=>{const i=e.target.closest('.it');if(!i||st.zip)return;lp=0;tm=setTimeout(()=>{if(PICK&&!PICK.multi)return;lp=1;st.sel.add(i.dataset.p);render();navigator.vibrate&&navigator.vibrate(20)},450)},{passive:true});
 ['touchend','touchmove','touchcancel'].forEach(t=>L.addEventListener(t,()=>clearTimeout(tm),{passive:true}));
 L.addEventListener('click',e=>{if(st.home){const h=e.target.closest('.hm');if(h)homeTap(h);return}if(lp){lp=0;return}const i=e.target.closest('.it');if(!i)return;const p=i.dataset.p,f=L._a.find(x=>x.path==p);
- if(st.sel.size){st.sel.has(p)?st.sel.delete(p):st.sel.add(p);render()}else if(f.dir)go(p);else if(PICK)pickDone([p]);else view(f)});
-$('crumbs').onclick=e=>{if(vlp){vlp=0;return}const s=e.target.closest('span');if(s&&s.dataset.p)go(s.dataset.p)};
+ if(st.zip){zipTap(f)}else if(st.sel.size){st.sel.has(p)?st.sel.delete(p):st.sel.add(p);render()}else if(f.dir)go(p);else if(PICK)pickDone([p]);else view(f)});
+$('crumbs').onclick=e=>{if(vlp){vlp=0;return}if(st.zip){zipBack();return}const s=e.target.closest('span');if(s&&s.dataset.p)go(s.dataset.p)};
 $('bar').onclick=async e=>{const a=e.target.dataset.a,P=[...st.sel];if(!a)return;
  if(a=='all'){st.items.forEach(f=>st.sel.add(f.path));render()}
  else if(a=='copy'||a=='cut'){st.clip={mode:a,paths:P};st.sel.clear();render();toast('Open a folder and tap Paste')}
@@ -416,7 +416,7 @@ async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=t
  else if(e=='docx'){const r=await mammoth.convertToHtml({arrayBuffer:await(await fetch(u)).arrayBuffer()});b.innerHTML='<div class="doc">'+r.value+'</div>'}
  else if(/^(xlsx|xls|csv|ods)$/.test(e))await sheet(u,b);
  else if(e=='pptx')await pptx(u,b);
- else if(e=='zip')await zip(u,b);
+ else if(e=='zip')return openZip(f,u);
  else if(e=='odt')await odt(u,b);
  else if(/^(html|htm)$/.test(e)&&f.path&&!f.u&&!f.x&&await openInBrowser(f)){return}
  else if(/^(html|htm)$/.test(e)){const fr=document.createElement('iframe');fr.sandbox='allow-same-origin';fr.style.cssText='width:100%;height:'+(b.clientHeight||innerHeight-120)+'px;border:0;background:#fff';fr.onload=()=>hookFrame(fr);fr.srcdoc=await(await fetch(u)).text();b.append(fr)}
@@ -442,6 +442,26 @@ async function pptx(u,b){const z=await JSZip.loadAsync(await bytes(u)),
  b.className='pg';b.innerHTML=h||'<div class="empty">No text found</div>'}
 async function zip(u,b){const z=await JSZip.loadAsync(await bytes(u));b.className='pg';
  b.innerHTML='<div class="doc">'+Object.values(z.files).map(f=>(f.dir?'📁 ':'📃 ')+esc(f.name)).join('<br>')+'</div>'}
+
+// ---- browse inside a ZIP without extracting ----
+const ZMIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp4:'video/mp4',webm:'video/webm',mkv:'video/x-matroska',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',wav:'audio/wav',pdf:'application/pdf',txt:'text/plain',html:'text/html',htm:'text/html',csv:'text/csv'};
+async function openZip(f,u){toast('Opening ZIP…');let z;try{z=await JSZip.loadAsync(await bytes(u||url(f.path)))}catch(x){return toast('Could not read this ZIP')}
+ const prev=st.zip;st.zip={z,name:f.name,dir:'',snap:{cwd:st.cwd,virt:st.virt,home:st.home,items:st.items,zip:prev}};
+ st.home=0;st.q='';$('q').value='';st.sel.clear();zshow()}
+function zshow(){const{z,name,dir}=st.zip,m=new Map();
+ for(const n of Object.keys(z.files)){if(!n.startsWith(dir)||n==dir)continue;const r=n.slice(dir.length),i=r.indexOf('/'),e=z.files[n];
+  if(i>=0){const d=r.slice(0,i);if(!m.has(d+'/'))m.set(d+'/',{name:d,dir:true,size:0,mtime:+e.date||0,path:'/'+dir+d+'/',zn:dir+d+'/'})}
+  else m.set(r,{name:r,dir:false,size:(e._data&&e._data.uncompressedSize)||0,mtime:+e.date||0,path:'/'+n,zn:n})}
+ st.items=[...m.values()];st.virt='🗜️ '+name+(dir?' › '+dir.slice(0,-1).split('/').join(' › '):'');
+ render();$('list').scrollTop=0}
+function zipBack(){const Z=st.zip;if(Z.dir){Z.dir=Z.dir.replace(/[^/]+\/$/,'');return zshow()}
+ const s=Z.snap;st.zip=s.zip;st.cwd=s.cwd;st.virt=s.virt;st.home=s.home;st.items=s.items;st.q='';$('q').value='';st.sel.clear();
+ if(s.virt=='Opened file'&&!s.zip)return goHome();render()}
+function zipTap(f){if(f.dir){st.zip.dir=f.zn;st.q='';$('q').value='';zshow()}else zview(f)}
+async function zview(f){const Z=st.zip,en=Z.z.file(f.zn),e=ext(f.name);if(!en)return toast('File not found in ZIP');
+ if(!KN(e)||e=='apk')return toast('No preview for this file type');
+ try{toast('Opening…');const buf=await en.async('arraybuffer');if(Z.bu)URL.revokeObjectURL(Z.bu);Z.bu=URL.createObjectURL(new Blob([buf],{type:ZMIME[e]||''}));
+  return view({name:f.name,path:f.path,size:f.size,mtime:f.mtime,u:Z.bu})}catch(x){toast('Could not open file')}}
 async function odt(u,b){const x=await(await JSZip.loadAsync(await bytes(u))).file('content.xml').async('string');
  b.className='pg';b.innerHTML='<pre class="doc"></pre>';b.firstChild.textContent=new DOMParser().parseFromString(x.replace(/<text:(p|h)[^>]*>/g,'\n').replace(/<[^>]+>/g,''),'text/html').body.textContent.trim()}
 // scanner
@@ -537,7 +557,7 @@ async function more(P){const showV=VM;VM=false;const one=P.length==1,bin=P[0].st
 $('mo').onclick=async()=>{const f=await pick([[light()?'Dark theme':'Light theme',()=>setTheme(!light())],[st.hid?'Hide hidden files':'Show hidden files',()=>{st.hid=!st.hid;render()}],...(st.home||st.virt?[]:[[favs().includes(st.cwd)?'Remove bookmark':'Bookmark this folder',()=>fav(st.cwd)],['New text file',newTxt]]),
  ['Recycle bin',async()=>{await FX.mkdir({path:TR()});go(TR())}],['Empty recycle bin',empty],...(st.cwd.startsWith(VAULT)?[['Change vault PIN',chPin]]:[])]);f&&f()};
 const KN=e=>[VID,AUD,IMG,TXT].some(s=>s.has(e))||/^(pdf|docx|doc|xlsx|xls|csv|ods|pptx|zip|odt|html|htm|apk)$/.test(e),kind=e=>!KN(e)?'u':VID.has(e)?'v':AUD.has(e)?'a':IMG.has(e)?'i':e;
-function nav(d){const k=kind(ext(cur.name)),a=L._a.filter(f=>!f.dir&&kind(ext(f.name))==k),n=a[a.findIndex(f=>f.path==cur.path)+d];n?view(n):toast(d>0?'Last file':'First file')}
+function nav(d){const k=kind(ext(cur.name)),a=L._a.filter(f=>!f.dir&&kind(ext(f.name))==k),n=a[a.findIndex(f=>f.path==cur.path)+d];n?(st.zip?zview(n):view(n)):toast(d>0?'Last file':'First file')}
 $('vn').onclick=()=>nav(1);$('vp').onclick=()=>nav(-1);$('vo').onclick=()=>FX.open({path:cur.path});
 // media controls
 const media=()=>$('vb').querySelector('video,audio'),clock=t=>{t=Math.floor(isFinite(t)?t:0);const h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
@@ -862,6 +882,7 @@ function mv(i,d){const j=i+d;if(j<0||j>=pages.length)return;[pages[i],pages[j]]=
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
  if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
+ else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme=='light');
 // ---- open files / folders from other apps (set as default app) ----
