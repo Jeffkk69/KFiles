@@ -32,15 +32,24 @@ public class FXPlugin extends Plugin {
   }
   @PluginMethod public void pick(PluginCall c) {
     try {
-      android.app.Activity a = getActivity(); android.content.ClipData cd = null;
+      android.app.Activity a = getActivity();
+      List<Uri> us = new ArrayList<>(); List<String> ms = new ArrayList<>();
       for (Object p : c.getArray("paths").toList()) {
         File f = new File(p.toString()); if (!f.isFile()) continue;
-        Uri u = uri(f.getPath());
-        if (cd == null) cd = android.content.ClipData.newRawUri(f.getName(), u); else cd.addItem(new android.content.ClipData.Item(u));
+        us.add(uri(f.getPath()));
+        String m = mime(f.getPath()); if (m.equals("*/*")) m = "application/octet-stream";
+        if (!ms.contains(m)) ms.add(m);
       }
-      if (cd == null) { done(c, false); return; }
-      Intent r = new Intent(); r.setClipData(cd); r.setData(cd.getItemAt(0).getUri());
-      r.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+      if (us.isEmpty()) { done(c, false); return; }
+      // real mime types on the clip + result (browsers use them to validate the picked file)
+      android.content.ClipData cd = new android.content.ClipData(new android.content.ClipDescription("files", ms.toArray(new String[0])), new android.content.ClipData.Item(us.get(0)));
+      for (int i = 1; i < us.size(); i++) cd.addItem(new android.content.ClipData.Item(us.get(i)));
+      Intent r = new Intent(); r.setClipData(cd);
+      if (us.size() == 1) r.setDataAndType(us.get(0), ms.get(0)); else r.setData(us.get(0));
+      r.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      // also grant read access to the calling app directly (the browser) so uploads can read the bytes
+      String pk = a.getCallingPackage();
+      if (pk != null) for (Uri u : us) { try { a.grantUriPermission(pk, u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) {} }
       a.setResult(android.app.Activity.RESULT_OK, r); done(c, true); a.finish();
     } catch (Exception e) { done(c, false); }
   }
