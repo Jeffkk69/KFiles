@@ -307,6 +307,8 @@ body.barup #hd{padding-bottom:4px}
 .ic.th:not(.apkt),.ic:has(pre){box-shadow:none}
 .ic.th:not(.apkt)::after,.ic:has(pre)::after{content:none}
 .grid .ic.th:not(.apkt),.grid .ic:has(pre){border-radius:9px;background:#fff}
+/* photos: no buttons, gestures only */
+#v.photo header{display:none}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -443,7 +445,7 @@ function openInBrowser(f){return new Promise(res=>{let done=0;const fin=v=>{if(d
  document.addEventListener('visibilitychange',h);
  Promise.resolve().then(()=>FX.open({path:f.path,mime:'text/html'})).catch(()=>{})})}
 async function installApk(p){toast('Preparing install…');try{const r=FX.install?await FX.install({path:p}):await FX.open({path:p,mime:'application/vnd.android.package-archive'});if(r&&r.ok===false)toast(r.error||'Install blocked - allow installs from this app in Settings');else if(r&&r.ok&&FX.install)toast('Installed')}catch(x){toast('Install failed: '+((x&&x.message)||x))}}
-async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video','locked');$('vb').classList.remove('fill');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;b.className='';b.innerHTML='';$('vt').textContent=IMG.has(e)||VID.has(e)?'':f.name;
+async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video','locked');$('vb').classList.remove('fill');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;$('v').classList.toggle('photo',IMG.has(e));b.className='';b.innerHTML='';$('vt').textContent=IMG.has(e)||VID.has(e)?'':f.name;
  try{if(VID.has(e))b.innerHTML=`<video src="${u}" autoplay playsinline></video>`;
  else if(AUD.has(e))b.innerHTML=`<div class="au">🎵<div>${esc(f.name)}</div><audio src="${u}" autoplay></audio></div>`;
  else if(IMG.has(e))b.innerHTML=`<img src="${u}">`;
@@ -903,7 +905,7 @@ const vh=$('v').querySelector('header');
 vh.addEventListener('pointerdown',()=>clearTimeout(hideT));
 ['pointerup','pointercancel','change'].forEach(t=>vh.addEventListener(t,()=>arm()));
 let sx,sy;$('vb').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
-$('vb').addEventListener('touchend',e=>{if(!cur||!IMG.has(cur.k||ext(cur.name))||zk>1||multi)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>80&&Math.abs(dy)<60)nav(dx<0?1:-1)},{passive:true});
+$('vb').addEventListener('touchend',e=>{if(!cur||!IMG.has(cur.k||ext(cur.name))||zk>1||multi)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>80&&Math.abs(dy)<60)nav(dx<0?1:-1);else if(dy>120&&Math.abs(dx)<60)closeV()},{passive:true});
 function post(f,e){const b=$('vb'),m=b.querySelector('video,audio'),i=b.querySelector('img');
  if(m){controls(m);const k='fx_pos_'+f.path;m.onloadedmetadata=()=>{const t=+localStorage[k];if(t&&t<m.duration-5)m.currentTime=t};
   m.ontimeupdate=()=>{if(!m._t||Date.now()-m._t>3000){m._t=Date.now();localStorage[k]=m.currentTime}};m.onended=()=>{localStorage.removeItem(k);nav(1)}}
