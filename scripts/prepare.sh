@@ -60,5 +60,13 @@ R=android/app/src/main/res
 rm -rf $R/mipmap-*
 mkdir -p $R/mipmap-xxxhdpi
 cp icon/icon.png $R/mipmap-xxxhdpi/ic_launcher.png
+# adaptive icon (Android 8+): fills the whole launcher shape instead of sitting small inside a white circle
+mkdir -p $R/mipmap-anydpi-v26
+cp icon/ic_bg.png $R/mipmap-xxxhdpi/ic_launcher_bg.png
+cp icon/ic_fg.png $R/mipmap-xxxhdpi/ic_launcher_fg.png
+cat > $R/mipmap-anydpi-v26/ic_launcher.xml <<'X'
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_launcher_bg"/><foreground android:drawable="@mipmap/ic_launcher_fg"/></adaptive-icon>
+X
 sed -i 's#@mipmap/ic_launcher_round#@mipmap/ic_launcher#g' android/app/src/main/AndroidManifest.xml
 npx cap sync android
