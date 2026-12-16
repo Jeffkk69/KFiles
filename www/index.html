@@ -232,7 +232,7 @@ body.barup #hd{padding-bottom:4px}
 #v.video #mc .vr #pp{width:64px;height:64px;background:#fff;color:#111;box-shadow:0 2px 10px #0006}
 #v.video #mc .vr #pp i{display:block;font-size:0;line-height:0;text-shadow:none}
 #v.video #mc .vr #pp i::before{content:'';display:block;border-style:solid;border-width:13px 0 13px 22px;border-color:transparent transparent transparent #111;margin-left:6px}
-#v.video #mc .vr #pp.pl i::before{width:7px;height:26px;border:0;background:#111;box-shadow:13px 0 #111;margin:0 13px 0 0}
+#v.video #mc .vr #pp.on-play i::before{width:7px;height:26px;border:0;background:#111;box-shadow:13px 0 #111;margin:0 13px 0 0}
 #v.video #lk{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%;background:none;color:#fff;align-items:center;justify-content:center}
 #v.locked #lk{background:#ffffff33}
 #v.locked header>:not(#lk){visibility:hidden;pointer-events:none}
@@ -244,7 +244,7 @@ body.barup #hd{padding-bottom:4px}
  #v.video #mc .vr button{width:40px;height:40px}
  #v.video #mc .vr #pp{width:52px;height:52px}
  #v.video #mc .vr #pp i::before{border-width:10px 0 10px 17px;margin-left:5px}
- #v.video #mc .vr #pp.pl i::before{width:6px;height:20px;box-shadow:11px 0 #111;margin:0 11px 0 0}
+ #v.video #mc .vr #pp.on-play i::before{width:6px;height:20px;box-shadow:11px 0 #111;margin:0 11px 0 0}
  #v.video #sr{height:22px}
  #v.video #lk{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
@@ -831,7 +831,7 @@ const media=()=>$('vb').querySelector('video,audio'),clock=t=>{t=Math.floor(isFi
 function controls(m){$('mc').hidden=$('vs').hidden=false;setSpeed(1);$('v').classList.add('media');if(m.tagName=='VIDEO')$('v').classList.add('video');let drag=0;
  ['play','pause','ended'].forEach(t=>m.addEventListener(t,arm));
  const show=()=>{const d=isFinite(m.duration)?m.duration:0;$('tc').textContent=clock(m.currentTime);$('sr').style.setProperty('--p',(isFinite(m.duration)&&m.duration?m.currentTime/m.duration*100:0)+'%');$('td').textContent=clock(d);if(!drag)$('sr').value=d?m.currentTime/d*1000:0},
- state=()=>{$('pp').classList.toggle('pl',!m.paused);$('pp').firstChild.textContent=m.paused?'▶':'⏸';$('pp').lastChild.textContent=m.paused?'Play':'Pause'};
+ state=()=>{$("pp").classList.toggle("on-play",!m.paused);$('pp').firstChild.textContent=m.paused?'▶':'⏸';$('pp').lastChild.textContent=m.paused?'Play':'Pause'};
  ['timeupdate','durationchange','seeked'].forEach(t=>m.addEventListener(t,show));['play','pause','emptied'].forEach(t=>m.addEventListener(t,state));
  m.addEventListener('error',()=>toast('Can’t play this file. Try Open.'));
  $('sr').oninput=()=>{drag=1;if(isFinite(m.duration))m.currentTime=$('sr').value/1000*m.duration};$('sr').onchange=()=>drag=0;
