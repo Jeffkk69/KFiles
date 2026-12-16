@@ -311,7 +311,7 @@ const ZIPSVG=(()=>{let t='';for(let y=17;y<37;y+=4)t+=`<rect x="29" y="${y}" wid
 function icon(f){if(f.dir)return'📁';const e=ext(f.name);if(/^(zip|rar|7z|tar|gz)$/.test(e))return ZIPSVG;return VID.has(e)?'🎬':AUD.has(e)?'🎵':IMG.has(e)?'🖼️':e=='pdf'?'📕':e=='docx'||e=='doc'||e=='odt'?'📘':/^(xlsx|xls|csv|ods)$/.test(e)?'📊':e=='pptx'?'📙':/^(html|htm)$/.test(e)?'🌐':TXT.has(e)?'📄':e=='apk'?'🤖':/^(zip|rar|7z|tar|gz)$/.test(e)?'🗜️':'📃'}
 function toast(m){const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2200)}
 async function boot(){const a=await FX.access();$('perm').hidden=a.ok;$('list').hidden=!a.ok;$('fab').hidden=!a.ok;if(!a.ok)return;
- if(!st.roots.length){st.roots=(await FX.roots()).roots;VAULT=(await FX.vault()).path}if(!st.cwd)goHome()}
+ if(!st.roots.length){st.roots=(await FX.roots()).roots;VAULT=(await FX.vault()).path}if(!st.cwd)goHome();zclean()}
 const rf=gone=>{if(st.virt&&!st.home){if(gone)st.items=st.items.filter(f=>!gone.includes(f.path));st.sel.clear();render()}else go(st.cwd)};
 async function go(p){st.home=0;$('q').placeholder='Search this folder';st.virt='';st.cwd=p;FX.secure&&FX.secure({on:p.startsWith(VAULT)});st.sel.clear();st.q='';$('q').value='';const r=await FX.list({path:p});
  st.items=r.files.map(f=>({...f,path:join(p,f.name)}));render()}
@@ -458,8 +458,12 @@ function zipBack(){const Z=st.zip;if(Z.dir){Z.dir=Z.dir.replace(/[^/]+\/$/,'');r
  const s=Z.snap;st.zip=s.zip;st.cwd=s.cwd;st.virt=s.virt;st.home=s.home;st.items=s.items;st.q='';$('q').value='';st.sel.clear();
  if(s.virt=='Opened file'&&!s.zip)return goHome();render()}
 function zipTap(f){if(f.dir){st.zip.dir=f.zn;st.q='';$('q').value='';zshow()}else zview(f)}
+const ZTMP=()=>join(st.roots[0].path,'.FilesTmp'),zclean=()=>Promise.resolve().then(()=>FX.remove({path:ZTMP()})).catch(()=>{});
+async function zinstall(f,en){try{toast('Preparing install…');const b64=await en.async('base64');await zclean();await FX.mkdir({path:ZTMP()});const p=join(ZTMP(),f.name);
+  await FX.write({path:p,data:b64});await installApk(p)}catch(x){toast('Could not install: '+((x&&x.message)||x))}}
 async function zview(f){const Z=st.zip,en=Z.z.file(f.zn),e=ext(f.name);if(!en)return toast('File not found in ZIP');
- if(!KN(e)||e=='apk')return toast('No preview for this file type');
+ if(e=='apk')return zinstall(f,en);
+ if(!KN(e))return toast('No preview for this file type');
  try{toast('Opening…');const buf=await en.async('arraybuffer');if(Z.bu)URL.revokeObjectURL(Z.bu);Z.bu=URL.createObjectURL(new Blob([buf],{type:ZMIME[e]||''}));
   return view({name:f.name,path:f.path,size:f.size,mtime:f.mtime,u:Z.bu})}catch(x){toast('Could not open file')}}
 async function odt(u,b){const x=await(await JSZip.loadAsync(await bytes(u))).file('content.xml').async('string');
