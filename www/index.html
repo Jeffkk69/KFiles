@@ -1154,17 +1154,17 @@ if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme=='light');
 // ---- open files / folders from other apps (set as default app) ----
-const MIMEX={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/x-matroska':'mkv','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav','application/pdf':'pdf','text/plain':'txt','text/html':'html','text/csv':'csv','application/json':'json','application/zip':'zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx'};
+const MIMEX={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/x-matroska':'mkv','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav','application/pdf':'pdf','text/plain':'txt','text/html':'html','text/csv':'csv','application/json':'json','application/zip':'zip','application/x-zip-compressed':'zip','application/x-zip':'zip','multipart/x-zip':'zip','application/x-compressed':'zip','application/vnd.android.package-archive':'apk','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx'};
 async function openExternal(uri){try{await ready;
  if(/^file:/i.test(uri)){const p=decodeURIComponent(uri.replace(/^file:\/\//i,'').split(/[?#]/)[0]),dir=parent(p),nm=p.split('/').pop();let f;
   try{f=(await FX.list({path:dir})).files.find(x=>x.name==nm)}catch(e){}
   if(!f){try{await FX.list({path:p});return go(p)}catch(e){return toast('Could not open file')}}
   if(f.dir)return go(p);await go(dir);return view({...f,path:p,x:1})}
  if(/^content:/i.test(uri)){const u=location.origin+'/_capacitor_content_'+uri.slice(8),r=await fetch(u);if(!r.ok)throw 0;
-  const mt=(r.headers.get('content-type')||'').split(';')[0];let nm=decodeURIComponent(uri.split(/[?#]/)[0].split('/').pop());
+  const mt=(r.headers.get('content-type')||'').split(';')[0];let nm=decodeURIComponent(uri.split(/[?#]/)[0].split('/').pop()).split(/[\/:]/).pop()||'file';
   if(mt=='vnd.android.document/directory')return toast('Open that folder from the home screen');
-  if(!KN(ext(nm))&&MIMEX[mt])nm+='.'+MIMEX[mt];
-  const b=await r.blob();st.home=0;st.virt='Opened file';st.items=[];render();return view({name:nm,path:'/'+nm,size:b.size,mtime:Date.now(),u:URL.createObjectURL(b)})}
+  const b=await r.blob();
+  if(!KN(ext(nm))){let k=MIMEX[mt];if(!k){const h=new Uint8Array(await b.slice(0,12).arrayBuffer()),a=(...v)=>v.every((x,i)=>h[i]==x);k=a(0x50,0x4B)?'zip':a(0x25,0x50,0x44,0x46)?'pdf':a(0xFF,0xD8)?'jpg':a(0x89,0x50,0x4E,0x47)?'png':a(0x47,0x49,0x46)?'gif':(h[4]==0x66&&h[5]==0x74&&h[6]==0x79&&h[7]==0x70)?'mp4':''}if(k)nm+='.'+k}st.home=0;st.virt='Opened file';st.items=[];render();return view({name:nm,path:'/'+nm,size:b.size,mtime:Date.now(),u:URL.createObjectURL(b)})}
  }catch(e){toast('Could not open file')}}
 const A=C.Plugins&&C.Plugins.App;
 function pickDone(P){P=P.filter(x=>{const f=(L._a||[]).find(y=>y.path==x);return !f||!f.dir});if(!P.length)return;FX.pick({paths:P}).then(r=>{if(r&&r.ok===false)toast('Could not return file')}).catch(()=>toast('Could not return file'))}
