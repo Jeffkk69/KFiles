@@ -1156,14 +1156,15 @@ setTheme(localStorage.fx_theme=='light');
 // ---- open files / folders from other apps (set as default app) ----
 const MIMEX={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/x-matroska':'mkv','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav','application/pdf':'pdf','text/plain':'txt','text/html':'html','text/csv':'csv','application/json':'json','application/zip':'zip','application/x-zip-compressed':'zip','application/x-zip':'zip','multipart/x-zip':'zip','application/x-compressed':'zip','application/vnd.android.package-archive':'apk','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx'};
 let _ox={u:'',t:0};
-async function fetchContent(uri){const tail=uri.slice(8),c=[location.origin+'/_capacitor_content_'+tail];try{const d=decodeURI(tail);if(d!=tail)c.push(location.origin+'/_capacitor_content_'+d)}catch(e){}
+async function fetchContent(uri){const c=[];try{c.push(C.convertFileSrc(uri))}catch(e){}[9,8,10].forEach(n=>{const t=uri.slice(n),u=location.origin+'/_capacitor_content_'+t;c.push(u);try{const d=decodeURIComponent(t);if(d!=t)c.push(location.origin+'/_capacitor_content_'+d)}catch(e){}});
  let er;for(let i=0;i<4;i++){for(const u of c){try{const r=await fetch(u);if(r.ok)return r;er='HTTP '+r.status}catch(e){er=(e&&e.message)||String(e)}}await new Promise(r=>setTimeout(r,350*(i+1)))}throw new Error(er)}
 async function openExternal(uri){if(_ox.u==uri&&Date.now()-_ox.t<4000)return;_ox={u:uri,t:Date.now()};try{try{await ready}catch(e){}
  if(/^file:/i.test(uri)){const p=decodeURIComponent(uri.replace(/^file:\/\//i,'').split(/[?#]/)[0]),dir=parent(p),nm=p.split('/').pop();let f;
   try{f=(await FX.list({path:dir})).files.find(x=>x.name==nm)}catch(e){}
   if(!f){try{await FX.list({path:p});return go(p)}catch(e){return toast('Could not open file')}}
   if(f.dir)return go(p);await go(dir);return view({...f,path:p,x:1})}
- if(/^content:/i.test(uri)){const r=await fetchContent(uri);
+ if(/^content:/i.test(uri)){let m;try{const d=decodeURIComponent(uri.split(/[?#]/)[0]);if(m=d.match(/\/document\/raw:(\/.+)$/))return openExternal('file://'+m[1]);if(m=d.match(/\/document\/primary:(.+)$/))return openExternal('file:///storage/emulated/0/'+m[1])}catch(e){}
+  const r=await fetchContent(uri);
   const mt=(r.headers.get('content-type')||'').split(';')[0];let nm=decodeURIComponent(uri.split(/[?#]/)[0].split('/').pop()).split(/[\/:]/).pop()||'file';
   if(mt=='vnd.android.document/directory')return toast('Open that folder from the home screen');
   const b=await r.blob();
