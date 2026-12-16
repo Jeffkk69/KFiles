@@ -309,6 +309,17 @@ body.barup #hd{padding-bottom:4px}
 .grid .ic.th:not(.apkt),.grid .ic:has(pre){border-radius:9px;background:#fff}
 /* photos: no buttons, gestures only */
 #v.photo header{display:none}
+/* colored round toolbar, New matches the rest */
+#btns button:nth-child(1){background:#ffd9c2}
+#btns button:nth-child(2){background:#cfe4ff}
+#btns button:nth-child(3){background:#c6f0d8}
+#btns button:nth-child(4){background:#e6d6ff}
+#btns button:nth-child(5){background:#fff0b8}
+#btns button:nth-child(6){background:#ffd3e2}
+#btns button:nth-child(7){background:#c9eef2}
+#btns button:nth-child(n),#btns button#fab:nth-child(n){box-shadow:0 3px 7px #00000030,inset 0 -3px 5px #0000001a,inset 0 2px 2px #ffffffb0}
+#btns button#fab:nth-child(n){background:#c6f0d8;transform:none;margin:0;border:0}
+#btns button:nth-child(n) i,#btns button:nth-child(n) small{color:#1b2433}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -960,7 +971,7 @@ $('vb').addEventListener('dblclick',e=>{if(gMoved)return;if(e.target.closest('vi
 document.addEventListener('visibilitychange',()=>{if(document.hidden)VM=false});
 // text entry dialog (the system prompt() doesn't prefill the field in the app)
 function askText(t,v=''){return new Promise(r=>{const d=document.createElement('div');d.id='sh';d.style.alignItems='center';
- d.innerHTML=`<div style="width:calc(100% - 32px);margin:0 auto;border-radius:18px;padding:18px"><b></b><input type="text" autocapitalize="off" autocomplete="off" spellcheck="false" style="width:100%;margin:12px 0;background:var(--s2);border:0;border-radius:10px;color:var(--t);padding:12px;font:inherit;user-select:text;-webkit-user-select:text"><div style="display:flex;gap:8px;justify-content:flex-end"><button style="width:auto">Cancel</button><button style="width:auto;color:var(--a)">OK</button></div></div>`;
+ d.innerHTML=`<div style="width:calc(100% - 32px);margin:0 auto;border-radius:18px;padding:18px"><b></b><input type="text" autocapitalize="off" autocomplete="off" spellcheck="false" style="width:100%;margin:12px 0;background:var(--s2);border:0;border-radius:10px;color:var(--t);padding:12px;font:inherit;font-weight:700;user-select:text;-webkit-user-select:text"><div style="display:flex;gap:8px;justify-content:flex-end"><button style="width:auto">Cancel</button><button style="width:auto;color:var(--a)">OK</button></div></div>`;
  d.querySelector('b').textContent=t;document.body.append(d);const i=d.querySelector('input'),[n,y]=d.querySelectorAll('button'),end=x=>{d.remove();r(x)};i.value=v;
  setTimeout(()=>{i.focus();const dot=v.lastIndexOf('.');i.setSelectionRange(0,dot>0?dot:v.length)},50);
  n.onclick=()=>end(null);y.onclick=()=>end(i.value);i.onkeydown=e=>{if(e.key=='Enter')end(i.value)};d.onclick=e=>{if(e.target==d)end(null)}})}
