@@ -26,6 +26,8 @@ public class FXDocumentsProvider extends DocumentsProvider {
         Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_FLAGS
     };
 
+    private static final boolean EXPOSE_ROOT = false;
+
     private File base() { return Environment.getExternalStorageDirectory(); }
 
     @Override public boolean onCreate() {
@@ -35,6 +37,9 @@ public class FXDocumentsProvider extends DocumentsProvider {
 
     @Override public Cursor queryRoots(String[] projection) {
         MatrixCursor c = new MatrixCursor(projection != null ? projection : ROOT_COLS);
+        // No root on purpose: a root makes Android open its own browser on our storage. Without one, the system lists
+        // the app's own picker screen (PickerActivity) in "Browse files in other apps" instead.
+        if (!EXPOSE_ROOT) return c;
         MatrixCursor.RowBuilder r = c.newRow();
         r.add(Root.COLUMN_ROOT_ID, "files");
         r.add(Root.COLUMN_ICON, R.mipmap.ic_launcher);
