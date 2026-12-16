@@ -312,6 +312,7 @@ function icon(f){if(f.dir)return'📁';const e=ext(f.name);if(/^(zip|rar|7z|tar|
 function toast(m){const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2200)}
 async function boot(){const a=await FX.access();$('perm').hidden=a.ok;$('list').hidden=!a.ok;$('fab').hidden=!a.ok;if(!a.ok)return;
  if(!st.roots.length){st.roots=(await FX.roots()).roots;VAULT=(await FX.vault()).path}if(!st.cwd)goHome()}
+const rf=gone=>{if(st.virt&&!st.home){if(gone)st.items=st.items.filter(f=>!gone.includes(f.path));st.sel.clear();render()}else go(st.cwd)};
 async function go(p){st.home=0;$('q').placeholder='Search this folder';st.virt='';st.cwd=p;FX.secure&&FX.secure({on:p.startsWith(VAULT)});st.sel.clear();st.q='';$('q').value='';const r=await FX.list({path:p});
  st.items=r.files.map(f=>({...f,path:join(p,f.name)}));render()}
 function render(){
@@ -390,10 +391,10 @@ $('bar').onclick=async e=>{const a=e.target.dataset.a,P=[...st.sel];if(!a)return
  else if(a=='copy'||a=='cut'){st.clip={mode:a,paths:P};st.sel.clear();render();toast('Open a folder and tap Paste')}
  else if(a=='no'){st.clip=null;bar()}
  else if(a=='more')more(P)
- else if(a=='paste'){if(st.home||st.virt)return toast('Open a folder first');for(const p of st.clip.paths)await FX[st.clip.mode=='cut'?'move':'copy']({from:p,to:join(st.cwd,p.split('/').pop())});st.clip=null;go(st.cwd)}
+ else if(a=='paste'){if(st.home||st.virt)return toast('Open a folder first');for(const p of st.clip.paths)await FX[st.clip.mode=='cut'?'move':'copy']({from:p,to:join(st.cwd,p.split('/').pop())});st.clip=null;rf()}
  else if(a=='del')await del(P)
- else if(a=='ren'){if(P.length!=1)return toast('Select one item to rename');const n=await askText('New name',P[0].split('/').pop());if(n){const r=await FX.rename({from:P[0],to:join(parent(P[0]),n)});if(!r.ok)toast('Rename failed');go(st.cwd)}}};
-$('fab').onclick=async()=>{if(st.home||st.virt)return toast('Open a folder first');const n=await askText('Folder name');if(n){const r=await FX.mkdir({path:join(st.cwd,n)});if(!r.ok)toast('Could not create folder');go(st.cwd)}};
+ else if(a=='ren'){if(P.length!=1)return toast('Select one item to rename');const n=await askText('New name',P[0].split('/').pop());if(n){const r=await FX.rename({from:P[0],to:join(parent(P[0]),n)});if(!r.ok)toast('Rename failed');rf()}}};
+$('fab').onclick=async()=>{if(st.home||st.virt)return toast('Open a folder first');const n=await askText('Folder name');if(n){const r=await FX.mkdir({path:join(st.cwd,n)});if(!r.ok)toast('Could not create folder');rf()}};
 const vwBtn=()=>$('vw').firstChild.textContent=st.view=='list'?'▦':'≣';vwBtn();
 $('vw').onclick=()=>{st.view=st.view=='list'?'grid':'list';localStorage.fx_view=st.view;vwBtn();render()};
 $('so').onclick=()=>{st.sort={name:'date',date:'size',size:'name'}[st.sort];toast('Sorted by '+st.sort);render()};
@@ -520,18 +521,18 @@ async function del(P){const bin=P[0].startsWith(TR()+'/')||P[0].startsWith(VAULT
  if(!confirm(bin?'Permanently delete '+P.length+' item(s)?':'Move '+P.length+' item(s) to the recycle bin?'))return;
  const m=tmap();await FX.mkdir({path:TR()});
  for(const p of P){if(bin){await FX.remove({path:p});delete m[p]}else{const t=join(TR(),Date.now()+'_'+p.split('/').pop());if((await FX.move({from:p,to:t})).ok)m[t]=p}}
- localStorage.fx_trash=JSON.stringify(m);go(st.cwd)}
+ localStorage.fx_trash=JSON.stringify(m);rf(P)}
 async function empty(){if(confirm('Permanently delete everything in the recycle bin?')){await FX.remove({path:TR()});localStorage.fx_trash='{}';toast('Recycle bin emptied');st.home?goHome():go(st.cwd.startsWith(TR())?st.roots[0].path:st.cwd)}}
-async function newTxt(){if(st.home||st.virt)return toast('Open a folder first');const n=await askText('File name','note.txt');if(n){await FX.write({path:join(st.cwd,n),data:''});go(st.cwd)}}
+async function newTxt(){if(st.home||st.virt)return toast('Open a folder first');const n=await askText('File name','note.txt');if(n){await FX.write({path:join(st.cwd,n),data:''});rf()}}
 let VM=false;
 async function more(P){const showV=VM;VM=false;const one=P.length==1,bin=P[0].startsWith(TR()+'/'),o=[
  ...(one&&/\.apk$/i.test(P[0])?[['Install',()=>installApk(P[0])]]:[]),['Open with…',()=>FX.open({path:P[0]})],['Share',()=>FX.share({paths:P})],
- ['Compress to ZIP',async()=>{const n=await askText('ZIP name',(one?P[0].split('/').pop():'Archive')+'.zip');if(n){const r=await FX.zip({paths:P,to:join(st.cwd,n)});toast(r.ok?'Created '+n:'ZIP failed');go(st.cwd)}}],
- ['Extract here',async()=>{for(const p of P)if(/\.zip$/i.test(p)){const r=await FX.unzip({from:p,to:p.replace(/\.zip$/i,'')});toast(r.ok?'Extracted':'Extract failed')}go(st.cwd)}],
+ ['Compress to ZIP',async()=>{const n=await askText('ZIP name',(one?P[0].split('/').pop():'Archive')+'.zip');if(n){const r=await FX.zip({paths:P,to:join(st.cwd,n)});toast(r.ok?'Created '+n:'ZIP failed');rf()}}],
+ ['Extract here',async()=>{for(const p of P)if(/\.zip$/i.test(p)){const r=await FX.unzip({from:p,to:p.replace(/\.zip$/i,'')});toast(r.ok?'Extracted':'Extract failed')}rf()}],
  ['Properties',async()=>{let b=0,n=0;for(const p of P){const r=await FX.size({path:p});b+=r.bytes;n+=r.count}const f=st.items.find(x=>x.path==P[0]);
   alert((one?P[0].split('/').pop()+'\n'+P[0]+'\n':P.length+' items\n')+'Size: '+sz(b)+' ('+n+' file'+(n==1?'':'s')+')'+(one&&f?'\nModified: '+new Date(f.mtime).toLocaleString():''))},()=>{VM=true;more(P)}],
  ['Bookmark',()=>P.forEach(fav)],...(P.every(p=>/\.pdf$/i.test(p))?(one?[['Split / extract pages',()=>splitP(P[0])],['Compress PDF',()=>compP(P[0])]]:[['Merge PDFs',()=>mergeP(P)]]):[]),...(P[0].startsWith(VAULT)?[['Move out of vault',()=>fromV(P)]]:showV?[['Move to private vault',()=>toV(P)]]:[]),['Select all',()=>{st.items.forEach(f=>st.sel.add(f.path));render()}]];
- if(bin)o.unshift(['Restore',async()=>{const m=tmap();for(const p of P){const d=m[p];if(!d)continue;await FX.mkdir({path:parent(d)});await FX.move({from:p,to:d});delete m[p]}localStorage.fx_trash=JSON.stringify(m);go(st.cwd)}]);
+ if(bin)o.unshift(['Restore',async()=>{const m=tmap();for(const p of P){const d=m[p];if(!d)continue;await FX.mkdir({path:parent(d)});await FX.move({from:p,to:d});delete m[p]}localStorage.fx_trash=JSON.stringify(m);rf()}]);
  const f=await pick(o);f&&f()}
 $('mo').onclick=async()=>{const f=await pick([[light()?'Dark theme':'Light theme',()=>setTheme(!light())],[st.hid?'Hide hidden files':'Show hidden files',()=>{st.hid=!st.hid;render()}],...(st.home||st.virt?[]:[[favs().includes(st.cwd)?'Remove bookmark':'Bookmark this folder',()=>fav(st.cwd)],['New text file',newTxt]]),
  ['Recycle bin',async()=>{await FX.mkdir({path:TR()});go(TR())}],['Empty recycle bin',empty],...(st.cwd.startsWith(VAULT)?[['Change vault PIN',chPin]]:[])]);f&&f()};
@@ -656,13 +657,13 @@ async function toV(P){if(!confirm('Move '+P.length+' item(s) into the private va
  const m=JSON.parse(localStorage.fx_vmap||'{}'),old=[];
  for(const p of P){const f=st.items.find(x=>x.path==p);if(f&&f.dir)(await FX.search({path:p,hidden:true,max:5000})).files.forEach(x=>old.push(x.path));else old.push(p);
   const t=join(VAULT,p.split('/').pop());if((await FX.move({from:p,to:t})).ok)m[t]=p}
- localStorage.fx_vmap=JSON.stringify(m);await FX.scan({paths:old});go(st.cwd)}
+ localStorage.fx_vmap=JSON.stringify(m);await FX.scan({paths:old});rf(P)}
 async function fromV(P){const m=JSON.parse(localStorage.fx_vmap||'{}'),nw=[];
  for(const p of P){const d=m[p]||join(st.roots[0].path,'Download/'+p.split('/').pop());await FX.mkdir({path:parent(d)});if((await FX.move({from:p,to:d})).ok){nw.push(d);delete m[p]}}
- localStorage.fx_vmap=JSON.stringify(m);await FX.scan({paths:nw});go(st.cwd)}
+ localStorage.fx_vmap=JSON.stringify(m);await FX.scan({paths:nw});rf(P)}
 // ---- PDF tools ----
 async function savePdf(data,src,suf){const bl=data instanceof Blob?data:new Blob([await data]),b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(bl)}),
- to=src.replace(/\.pdf$/i,'')+suf+'.pdf',r=await FX.write({path:to,data:b64});toast(r.ok?'Saved '+to.split('/').pop():'Save failed');go(st.cwd)}
+ to=src.replace(/\.pdf$/i,'')+suf+'.pdf',r=await FX.write({path:to,data:b64});toast(r.ok?'Saved '+to.split('/').pop():'Save failed');rf()}
 async function mergeP(P){const D=PDFLib.PDFDocument,o=await D.create();for(const p of P){const s=await D.load(await bytes(url(p)));(await o.copyPages(s,s.getPageIndices())).forEach(x=>o.addPage(x))}savePdf(o.save(),P[0],'_merged')}
 async function splitP(p){const D=PDFLib.PDFDocument,s=await D.load(await bytes(url(p))),n=s.getPageCount(),t=await askText('Pages to extract (e.g. 1-3,5) — document has '+n);if(!t)return;
  const ix=[];t.split(',').forEach(z=>{const[a,b]=z.split('-').map(Number);for(let i=a;i<=(b||a);i++)if(i>=1&&i<=n)ix.push(i-1)});if(!ix.length)return toast('No valid pages');
