@@ -276,6 +276,32 @@ body.barup #hd{padding-bottom:4px}
 #list:has(>.empty){display:flex;align-items:center;justify-content:center;padding-bottom:12px}
 #list>.empty{margin:0}
 #pk{order:-1;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-bottom:1px solid #8884;font-weight:600}#pk[hidden]{display:none}#pk span{flex:1}#pk button{border:0;border-radius:16px;padding:8px 14px;font:inherit;background:#8883;color:inherit}#pk #pkd{background:#3b6fd4;color:#fff}
+/* mockup home: round tiles, 3D pie, round toolbar */
+:root.light{--bg:#f3f4f9;--m:#4a5a72}
+#list.home{padding:6px 10px 14px}
+.home h4,.home h4:first-child{margin:16px 6px 10px;font-size:17px}
+.home h4:first-child{margin-top:8px}
+.home .row{border-radius:20px;padding:18px 14px;box-shadow:0 3px 12px #0000001a}
+.row b{display:block;font-size:19px;margin-bottom:2px}.row small{font-size:15px}
+.pie3{flex:none;width:min(31vw,130px);filter:drop-shadow(0 6px 5px #0003)}
+.tiles{gap:10px}
+.tiles .hm{aspect-ratio:1;border-radius:50%;padding:0;justify-content:center;gap:2px;font-size:13px;background:var(--s);box-shadow:0 4px 9px #00000024,inset 0 -3px 6px #0000000f,inset 0 2px 3px #ffffff18}
+.tiles .hm span{font-size:40px;line-height:48px}
+#hd{box-shadow:0 -2px 10px #00000018}
+#path{font-size:17px;min-height:34px}
+#btns{justify-items:center}
+#btns button:nth-child(n){width:100%;max-width:60px;height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 3px 7px #00000026,inset 0 -2px 4px #00000010}
+#btns button i{font-size:20px;line-height:24px}
+#btns button small{font-size:10px}
+.light #btns button{background:#fbfbfe}.light #btns #fab{background:var(--a)}
+/* 3D look for files and folders */
+.it{background:var(--s);border-radius:14px;box-shadow:0 3px 7px #0000002e,inset 0 -2px 3px #0000001a,inset 0 1px 1px #ffffff22}
+#list:not(.grid):not(.home) .it{margin:6px 8px;padding:8px 10px}
+.ic:not(.th){filter:drop-shadow(0 1px 0 #00000030) drop-shadow(0 4px 3px #00000040)}
+.ic.th:not(.apkt),.ic:has(pre){box-shadow:0 4px 7px #00000050}
+.ic.th:not(.apkt)::after,.ic:has(pre)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 2px 1px #ffffff70,inset 0 -3px 3px #00000050}
+.ic.apkt{box-shadow:none;filter:drop-shadow(0 4px 3px #00000055)}
+.it:active{transform:translateY(2px);box-shadow:0 1px 3px #0000002e}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -364,12 +390,16 @@ async function makeThumb(f){const t=thType(f),e=ext(f.name),u=url(f.path);
  const x=z.file(e=='pptx'?'ppt/slides/slide1.xml':'content.xml');if(!x)return null;
  return{text:(await x.async('string')).replace(/<\/(a:p|text:p|text:h)>/g,'\n').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').trim().slice(0,900)}}
 // home screen
+const pie=u=>{const T=Math.PI*2,f=Math.min(.99,Math.max(.01,u))*T,P=a=>(60+50*Math.sin(a)).toFixed(1)+' '+(55-46*Math.cos(a)).toFixed(1),
+ slice=(a,b,top,side,off)=>{const m=(a+b)/2,d=`M60 55L${P(a)}A50 46 0 ${b-a>Math.PI?1:0} 1 ${P(b)}Z`;let h='';for(let i=14;i>0;i--)h+=`<path d="${d}" fill="${side}" transform="translate(0 ${i})"/>`;
+ return`<g transform="translate(${off*Math.sin(m)} ${-off*Math.cos(m)})">${h}<path d="${d}" fill="${top}"/></g>`};
+ return`<svg class="pie3" viewBox="0 0 120 124">${slice(f,T,'#e4e7ee','#b9bfcc',7)}${slice(0,f,'#44bcae','#2b877d',0)}</svg>`};
 const DIRS=[['Downloads','Download','⬇️'],['Documents','Documents','📁'],['DCIM','DCIM','📷'],['Pictures','Pictures','🌄'],['Movies','Movies','🎞️'],['Music','Music','🎧']];
 async function goHome(){st.home=1;st.virt='';st.cwd=st.roots[0].path;st.items=[];st.sel.clear();st.q='';$('q').value='';$('q').hidden=true;$('crumbs').hidden=false;FX.secure&&FX.secure({on:false});
  render();$('list').scrollTop=0;try{st.roots=(await FX.roots()).roots;st.home&&render()}catch(e){}}
 function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}</span>${n}</div>`,b=favs();
  $('crumbs').innerHTML='<span>🏠 Home</span>';$('q').placeholder='Search all files';l.className='home';
- l.innerHTML='<h4>Storage</h4>'+st.roots.map(x=>{const used=x.total?Math.round(100-x.free/x.total*100):0;return`<div class="hm row" data-p="${esc(x.path)}"><div class="pie" style="--u:${used}%"></div><div><b>${x.name[0]=='I'?'📱':'💾'} ${esc(x.name)}</b><small><i class="k"></i>Used ${sz(x.total-x.free)} (${used}%)</small><small><i class="k f"></i>Free ${sz(x.free)} (${100-used}%)</small><small>Total ${sz(x.total)}</small></div></div>`}).join('')
+ l.innerHTML='<h4>Storage</h4>'+st.roots.map(x=>{const used=x.total?Math.round(100-x.free/x.total*100):0;return`<div class="hm row" data-p="${esc(x.path)}">${pie(used/100)}<div><b>${x.name[0]=='I'?'📱':'💾'} ${esc(x.name)}</b><small><i class="k"></i>Used ${sz(x.total-x.free)} (${used}%)</small><small><i class="k f"></i>Free ${sz(x.free)} (${100-used}%)</small><small>Total ${sz(x.total)}</small></div></div>`}).join('')
  +'<h4>Folders</h4><div class="tiles">'+DIRS.map(([n,d,i])=>tile(`data-p="${esc(join(st.roots[0].path,d))}"`,i,n)).join('')+'</div>'
  +'<h4>Categories</h4><div class="tiles">'+CATS.map((c,i)=>tile(`data-c="${i}"`,c[1],c[0])).join('')+'</div>'
  +(b.length?'<h4>Bookmarks</h4>'+b.map(p=>`<div class="hm row" data-b="${esc(p)}"><span>⭐</span><div>${esc(p.split('/').pop())}<small>${esc(parent(p))}</small></div></div>`).join(''):'');
@@ -1152,7 +1182,7 @@ if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
  if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
-setTheme(localStorage.fx_theme=='light');
+setTheme(localStorage.fx_theme!='dark');
 // ---- open files / folders from other apps (set as default app) ----
 const MIMEX={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/x-matroska':'mkv','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav','application/pdf':'pdf','text/plain':'txt','text/html':'html','text/csv':'csv','application/json':'json','application/zip':'zip','application/x-zip-compressed':'zip','application/x-zip':'zip','multipart/x-zip':'zip','application/x-compressed':'zip','application/vnd.android.package-archive':'apk','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx'};
 let _ox={u:'',t:0};
