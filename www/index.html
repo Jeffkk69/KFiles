@@ -769,7 +769,7 @@ async function odt(u,b){const x=await(await JSZip.loadAsync(await bytes(u))).fil
 // scanner
 let pages=[],stream,ADJ=null;
 async function scOpen(){pages=[];stab=null;armed=true;capQ=null;modeBtn();autoBtn();torch=0;flashBtn();$('S').hidden=false;scThumbs();
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}});$('sv').srcObject=stream;live=null;track()}catch(e){toast('Camera unavailable. Use the gallery button.')}}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:4096},height:{ideal:3072}}});$('sv').srcObject=stream;live=null;track()}catch(e){toast('Camera unavailable. Use the gallery button.')}}
 function scClose(){PV.hidden=true;stream&&stream.getTracks().forEach(t=>t.stop());stream=null;clearTimeout(liveT);live=null;$('so2').width=0;$('S').hidden=true}
 let torch=0;const FON='<svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>',FOFF='<svg viewBox="0 0 24 24"><path d="M3.27 3L2 4.27l5 5V13h3v9l3.58-6.14L17.73 20 19 18.73 3.27 3zM17 10h-4l4-8H7v2.18l8.46 8.46L17 10z"/></svg>';
 const flashBtn=()=>$('sf').innerHTML=torch?FON:FOFF;
@@ -779,14 +779,22 @@ const FILT={color:'none',vivid:'contrast(1.25) saturate(1.2) brightness(1.08)',g
 let FMODE=localStorage.fx_smode in FILT?localStorage.fx_smode:'bw';
 const modeBtn=()=>$('sm').textContent='🎨 '+SHORT[FMODE];
 $('sm').onclick=async()=>{const f=await pick(MODES.map(([k,n])=>[(k==FMODE?'✓ ':'')+n,()=>k]));if(f){FMODE=f();localStorage.fx_smode=FMODE;modeBtn()}};
-async function recolor(i,m){const p=pages[i],im=new Image();im.src=p.raw;await im.decode();const R=frame(im,im.naturalWidth,im.naturalHeight,1800),O=p.q?warp(R,p.q):R,old=FMODE;FMODE=m;addPage(O,O.width,O.height);FMODE=old;const n=pages.pop();pages[i]={...n,raw:p.raw,q:p.q,r:0};for(let k=0;k<p.r;k++)await rot(i);scThumbs()}
-function addPage(src,w,h){const k=Math.min(1,1800/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+async function recolor(i,m){const p=pages[i],im=new Image();im.src=p.raw;await im.decode();const R=frame(im,im.naturalWidth,im.naturalHeight,3200),O=p.q?warp(R,p.q):R,old=FMODE;FMODE=m;addPage(O,O.width,O.height);FMODE=old;const n=pages.pop();pages[i]={...n,raw:p.raw,q:p.q,r:0};for(let k=0;k<p.r;k++)await rot(i);scThumbs()}
+function addPage(src,w,h){const k=Math.min(1,3200/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
  const x=c.getContext('2d');x.filter=((FILT[FMODE]=='none'?'':FILT[FMODE])+(ADJ?` brightness(${ADJ.b}) contrast(${ADJ.c})`:'')).trim()||'none';x.drawImage(src,0,0,c.width,c.height);
- pages.push({w:c.width,h:c.height,mode:FMODE,u:c.toDataURL('image/jpeg',.85)});scThumbs()}
+ pages.push({w:c.width,h:c.height,mode:FMODE,u:c.toDataURL('image/jpeg',.92)});scThumbs()}
 function scThumbs(){$('st').innerHTML=pages.map((p,i)=>`<img src="${p.u}" data-i="${i}">`).join('');$('sd').textContent='Save PDF'+(pages.length?` (${pages.length})`:'');$('sd').disabled=!pages.length}
 $('home').onclick=()=>{if(!st.roots.length)return;$('q').hidden=true;$('crumbs').hidden=false;goHome()};
 $('sc').onclick=scOpen;$('sx').onclick=scClose;
-function snap(){const v=$('sv');if(v.videoWidth){navigator.vibrate&&navigator.vibrate(15);scan(v,v.videoWidth,v.videoHeight,live&&Date.now()-live.t<600?live.q:null)}}
+let snapping=false;
+async function snap(){const v=$('sv');if(!v.videoWidth||snapping)return;snapping=true;navigator.vibrate&&navigator.vibrate(15);
+ const hint=live&&Date.now()-live.t<600?live.q:null;
+ try{let im;
+  try{const cam=new ImageCapture(stream.getVideoTracks()[0]),c=await cam.getPhotoCapabilities();
+   im=await createImageBitmap(await cam.takePhoto({imageWidth:c.imageWidth.max,imageHeight:c.imageHeight.max,...(torch?{fillLightMode:'flash'}:{})}))}catch(e){}
+  if(im){const same=Math.abs(im.width/im.height-v.videoWidth/v.videoHeight)<.02;scan(im,im.width,im.height,same?hint:null);im.close()}
+  else scan(v,v.videoWidth,v.videoHeight,hint)
+ }finally{snapping=false}}
 $('sk').onclick=snap;
 // auto capture: fires once the page outline has held still for HOLD ms, then waits for a new page
 let AUTO=localStorage.fx_auto!='0',stab=null,armed=true,capQ=null;const HOLD=1100;
@@ -1150,7 +1158,7 @@ function detect(R){const m=240/Math.max(R.width,R.height),w=Math.round(R.width*m
    sup/=76;if(sup<.55)continue;
    const v=(area/N+.25)*fill**3*sup**2;if(v>score){score=v;best=q}}}
  return best&&best.map(([X,Y])=>[X/m,Y/m])}
-function warp(R,q){const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(d(q[0],q[1]),d(q[3],q[2])),H=Math.max(d(q[0],q[3]),d(q[1],q[2]));const k=Math.min(1,1600/Math.max(W,H));W=Math.round(W*k);H=Math.round(H*k);
+function warp(R,q){const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(d(q[0],q[1]),d(q[3],q[2])),H=Math.max(d(q[0],q[3]),d(q[1],q[2]));const k=Math.min(1,3200/Math.max(W,H));W=Math.round(W*k);H=Math.round(H*k);
  const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3,den=dx1*dy2-dx2*dy1||1e-9,
  g=(dx3*dy2-dx2*dy3)/den,h=(dx1*dy3-dx3*dy1)/den,a=x1-x0+g*x1,b=x3-x0+h*x3,e=y1-y0+g*y1,f=y3-y0+h*y3;
  const S=R.getContext('2d').getImageData(0,0,R.width,R.height).data,O=document.createElement('canvas');O.width=W;O.height=H;const og=O.getContext('2d'),OD=og.createImageData(W,H);
@@ -1158,9 +1166,9 @@ function warp(R,q){const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max
   OD.data[o]=S[p];OD.data[o+1]=S[p+1];OD.data[o+2]=S[p+2];OD.data[o+3]=255}
  og.putImageData(OD,0,0);return O}
 const frame=(src,w,h,max)=>{const k=Math.min(1,max/Math.max(w,h)),R=document.createElement('canvas');R.width=Math.round(w*k);R.height=Math.round(h*k);R.getContext('2d').drawImage(src,0,0,R.width,R.height);return R};
-function scan(src,w,h,hint){const R=frame(src,w,h,1800),q=detect(R)||(hint&&hint.map(([a,b])=>[a*R.width,b*R.height])),O=q?warp(R,q):R;addPage(O,O.width,O.height);
- Object.assign(pages[pages.length-1],{raw:R.toDataURL('image/jpeg',.9),q,r:0});toast(q?'Page fitted':'No edges found. Tap the page to adjust.')}
-async function adjust(i){const p=pages[i],im=new Image();im.src=p.raw;await im.decode();const R=frame(im,im.naturalWidth,im.naturalHeight,1800),q=await crop(R,p.q);if(!q)return;
+function scan(src,w,h,hint){const R=frame(src,w,h,3200),q=detect(R)||(hint&&hint.map(([a,b])=>[a*R.width,b*R.height])),O=q?warp(R,q):R;addPage(O,O.width,O.height);
+ Object.assign(pages[pages.length-1],{raw:R.toDataURL('image/jpeg',.95),q,r:0});toast(q?'Page fitted':'No edges found. Tap the page to adjust.')}
+async function adjust(i){const p=pages[i],im=new Image();im.src=p.raw;await im.decode();const R=frame(im,im.naturalWidth,im.naturalHeight,3200),q=await crop(R,p.q);if(!q)return;
  const O=warp(R,q),old=FMODE;FMODE=p.mode||FMODE;addPage(O,O.width,O.height);FMODE=old;const n=pages.pop();pages[i]={...n,raw:p.raw,q,r:0};for(let k=0;k<p.r;k++)await rot(i);scThumbs()}
 // live outline over the camera preview
 let live=null,liveT;
@@ -1180,7 +1188,7 @@ function crop(R,start){return new Promise(res=>{
  C.onpointermove=e=>{if(d<0)return;const p=pt(e);q[d]=[Math.max(0,Math.min(W,p[0])),Math.max(0,Math.min(H,p[1]))];draw()};C.onpointerup=()=>d=-1;
  $('cf').onclick=()=>{q=[[0,0],[W,0],[W,H],[0,H]];draw()};$('cx').onclick=()=>{box.hidden=true;res(null)};
  $('ca').onclick=()=>{box.hidden=true;res(q)};draw()})}
-async function rot(i){const p=pages[i],im=new Image();im.src=p.u;await im.decode();const c=document.createElement('canvas');c.width=p.h;c.height=p.w;const x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(im,0,0);pages[i]={...p,w:c.width,h:c.height,u:c.toDataURL('image/jpeg',.85),r:((p.r||0)+1)%4};scThumbs()}
+async function rot(i){const p=pages[i],im=new Image();im.src=p.u;await im.decode();const c=document.createElement('canvas');c.width=p.h;c.height=p.w;const x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(im,0,0);pages[i]={...p,w:c.width,h:c.height,u:c.toDataURL('image/jpeg',.92),r:((p.r||0)+1)%4};scThumbs()}
 function mv(i,d){const j=i+d;if(j<0||j>=pages.length)return;[pages[i],pages[j]]=[pages[j],pages[i]];scThumbs()}
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
