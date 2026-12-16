@@ -16,6 +16,24 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           grep -q REQUEST_INSTALL_PACKAGES $M || sed -i '0,/<application/s//<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\/>\n    <application/' $M
           grep REQUEST_INSTALL_PACKAGES $M
+      - name: Fix browser uploads
+        run: |
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          found = []
+          def fix(m):
+              b = m.group(0)
+              if '.fxprovider' not in b:
+                  return b
+              found.append(b)
+              return re.sub(r'android:name="[^"]*"', 'android:name="com.jeff.filex.FXPlugin$FXProvider"', b, count=1)
+          s = re.sub(r'<provider\b[^>]*>', fix, s)
+          assert found, 'No .fxprovider entry in the manifest'
+          open(p, 'w').write(s)
+          PY
+          grep -rq "class FXProvider" android/app/src/main/java || { echo "Old FXPlugin.java in build: replace it in the repo"; exit 1; }
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with: {name: Files-apk, path: android/app/build/outputs/apk/debug/app-debug.apk}
