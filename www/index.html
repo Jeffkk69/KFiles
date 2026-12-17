@@ -493,6 +493,8 @@ async function softRefresh(){const p=st.cwd;if(!p||st.home||st.virt||st.zip||st.
  try{const r=await FX.list({path:p});if(st.cwd!==p||st.virt||st.home||st.zip||st.sel.size)return;if(sig(r.files)==sig(st.items))return;
  const l=$('list'),y=l.scrollTop;st.items=r.files.map(f=>({...f,path:join(p,f.name)}));render();l.scrollTop=y}catch(e){}}
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;await boot();softRefresh()});
+// show a flash drive on Home once Android finishes mounting it
+setInterval(async()=>{if(document.hidden||!st.home||!st.roots.length)return;try{const r=(await FX.roots()).roots,id=a=>a.map(x=>x.path).join('|');if(st.home&&id(r)!=id(st.roots)){st.roots=r;render()}}catch(e){}},3000);
 // viewer
 // try the system browser; resolves true only if the app actually went to the background
 function openInBrowser(f){return new Promise(res=>{let done=0;const fin=v=>{if(done)return;done=1;document.removeEventListener('visibilitychange',h);clearTimeout(t);res(v)},
