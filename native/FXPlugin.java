@@ -345,6 +345,50 @@ public class FXPlugin extends Plugin {
     getContext().startActivity(i); done(c, true);
   }
   // the icon an .apk file uses once installed, as a PNG
+  @PluginMethod public void apps(final PluginCall c) {
+    new Thread(() -> {
+      PackageManager pm = getContext().getPackageManager(); JSArray a = new JSArray();
+      for (ApplicationInfo ai : pm.getInstalledApplications(0)) try {
+        Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+        Drawable d = ai.loadIcon(pm); d.setBounds(0, 0, 96, 96); d.draw(new Canvas(b));
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        boolean user = (ai.flags & ApplicationInfo.FLAG_SYSTEM) == 0 || (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+        JSObject j = new JSObject(); j.put("name", ai.loadLabel(pm).toString()); j.put("pkg", ai.packageName); j.put("user", user);
+        j.put("png", android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)); a.put(j);
+      } catch (Exception e) {}
+      JSObject r = new JSObject(); r.put("apps", a); c.resolve(r);
+    }).start();
+  }
+  @PluginMethod public void appOpen(PluginCall c) {
+    String p = c.getString("pkg");
+    Intent i = Boolean.TRUE.equals(c.getBoolean("info")) ? null : getContext().getPackageManager().getLaunchIntentForPackage(p);
+    if (i == null) i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + p));
+    try { getActivity().startActivity(i); c.resolve(); } catch (Exception e) { c.reject("Could not open app"); }
+  }
+  @PluginMethod public void appExport(final PluginCall c) {
+    new Thread(() -> {
+      try {
+        PackageManager pm = getContext().getPackageManager(); String p = c.getString("pkg");
+        ApplicationInfo ai = pm.getApplicationInfo(p, 0);
+        String n = (ai.loadLabel(pm) + " " + pm.getPackageInfo(p, 0).versionName).replaceAll("[\\\\/:*?\"<>|]", "_");
+        File dir = new File(c.getString("dir")); dir.mkdirs();
+        String[] splits = ai.splitSourceDirs;
+        boolean split = splits != null && splits.length > 0;
+        File out = new File(dir, n + (split ? ".apks" : ".apk"));
+        List<String> src = new ArrayList<>(); src.add(ai.sourceDir); if (split) Collections.addAll(src, splits);
+        try (java.io.OutputStream o = new java.io.FileOutputStream(out)) {
+          java.util.zip.ZipOutputStream z = split ? new java.util.zip.ZipOutputStream(o) : null;
+          byte[] b = new byte[65536];
+          for (String s : src) try (java.io.InputStream in = new java.io.FileInputStream(s)) {
+            if (split) z.putNextEntry(new ZipEntry(new File(s).getName()));
+            int k; while ((k = in.read(b)) > 0) { if (split) z.write(b, 0, k); else o.write(b, 0, k); }
+          }
+          if (split) z.finish();
+        }
+        JSObject r = new JSObject(); r.put("path", out.getAbsolutePath()); r.put("split", split); c.resolve(r);
+      } catch (Exception e) { c.reject("Backup failed: " + e.getMessage()); }
+    }).start();
+  }
   @PluginMethod public void apkIcon(PluginCall c) {
     try {
       String p = c.getString("path"); PackageManager pm = getContext().getPackageManager();
