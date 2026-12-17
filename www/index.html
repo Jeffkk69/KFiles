@@ -320,21 +320,6 @@ body.barup #hd{padding-bottom:4px}
 #btns button:nth-child(n),#btns button#fab:nth-child(n){box-shadow:0 3px 7px #00000030,inset 0 -3px 5px #0000001a,inset 0 2px 2px #ffffffb0}
 #btns button#fab:nth-child(n){background:#c6f0d8;transform:none;margin:0;border:0}
 #btns button:nth-child(n) i,#btns button:nth-child(n) small{color:#1b2433}
-/* apps screen */
-#ap{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--t);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
-#ap[hidden]{display:none}
-#ap nav{display:flex;align-items:center}#ap nav b{flex:1;font-size:19px;padding-left:12px}
-#ap button{background:none;border:0;border-bottom:3px solid transparent;color:inherit;font-size:22px;padding:12px 16px;width:auto}
-#ap .tabs button{flex:1;font-size:13px;font-weight:700}#ap .tabs button.on{border-color:#5566e8}
-#apq{margin:6px 12px;padding:10px;font:inherit;border:0;border-radius:10px;background:var(--s2);color:var(--t)}
-#apl{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:16px 4px;align-content:start;padding:10px 6px}
-#apl div{text-align:center;font-size:13px;font-weight:700;overflow-wrap:anywhere;min-width:0}
-#apl img{display:block;width:100%;max-width:64px;aspect-ratio:1;margin:0 auto 4px;border-radius:50%}
-#apl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#apl.list{grid-template-columns:1fr}#apl.list div{display:flex;align-items:center;gap:12px;text-align:left;padding:0 8px}#apl.list img{width:44px;margin:0}
-#apm{position:absolute;inset:0;background:#0008;display:flex;align-items:flex-end}
-#apm>div{width:100%;background:var(--s);border-radius:18px 18px 0 0;padding:16px 8px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
-#apm b{padding:0 16px 8px}#ap #apm button{width:100%;text-align:left;font-size:17px}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -422,35 +407,6 @@ async function makeThumb(f){const t=thType(f),e=ext(f.name),u=url(f.path);
  if(e=='docx'){const r=await mammoth.extractRawText({arrayBuffer:data});return{text:r.value.replace(/\n{2,}/g,'\n').slice(0,900)}}
  const x=z.file(e=='pptx'?'ppt/slides/slide1.xml':'content.xml');if(!x)return null;
  return{text:(await x.async('string')).replace(/<\/(a:p|text:p|text:h)>/g,'\n').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').trim().slice(0,900)}}
-// apps screen
-async function appSave(x,share){toast(share?'Preparing…':'Backing up…');try{
- const r=await FX.appExport({pkg:x.pkg,dir:join(st.roots[0].path,'Download/App backups')});
- if(share)await FX.share({paths:[r.path]});else toast('Saved to Download/App backups'+(r.split?' as .apks':''));apks=null}catch(e){toast(e.message||'Backup failed')}}
-function appMenu(x){const d=document.createElement('div');d.id='apm';
- d.innerHTML=`<div><b>${esc(x.name)}</b>${['Open','Share','Back up','App info'].map(t=>`<button>${t}</button>`).join('')}</div>`;
- const acts=[()=>FX.appOpen({pkg:x.pkg}),()=>appSave(x,true),()=>appSave(x,false),()=>FX.appOpen({pkg:x.pkg,info:true})];
- d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{d.remove();acts[i]()});
- d.onclick=e=>{if(e.target==d)d.remove()};$('ap').append(d)}
-let apps=null,apks=null,apTab=0;
-function apDraw(){const l=$('apl'),q=$('apq').value.toLowerCase(),a=apTab==2?apks:apps&&apps.filter(x=>apTab||x.user);
- l._a=(a||[]).filter(x=>x.name.toLowerCase().includes(q));
- l.innerHTML=a?l._a.map((x,i)=>`<div data-i="${i}"><img src="data:image/png;base64,${x.png||''}"><span>${esc(x.name)}</span></div>`).join('')||'Nothing found':'Loading…';
- [...$('ap').querySelectorAll('.tabs button')].forEach((b,i)=>b.classList.toggle('on',i==apTab))}
-async function apLoad(){apDraw();try{
- if(apTab<2&&!apps)apps=(await FX.apps()).apps.sort((a,b)=>a.name.localeCompare(b.name));
- if(apTab==2&&!apks){let f=[];for(const r of st.roots)f=f.concat((await FX.search({path:r.path,q:'',exts:['apk'],max:500})).files);
-  apks=f;apDraw();for(const x of f)try{x.png=(await FX.apkIcon({path:x.path})).png}catch(e){}}
- }catch(e){toast('Could not load apps')}apDraw()}
-function apOpen(){apps=apks=null;apTab=0;$('apq').value='';$('apq').hidden=true;$('ap').hidden=false;apLoad()}
-{const d=document.createElement('div');d.id='ap';d.hidden=true;
- d.innerHTML='<nav><button>←</button><b>Apps</b><button>🔍</button><button>▦</button></nav><nav class="tabs"><button>INSTALLED</button><button>ALL</button><button>APK FILES</button></nav><input id="apq" placeholder="Search apps" hidden><div id="apl"></div>';
- document.body.append(d);const[back,find_,grid,...tabs]=d.querySelectorAll('button');
- back.onclick=()=>d.hidden=true;grid.onclick=()=>$('apl').classList.toggle('list');
- find_.onclick=()=>{const i=$('apq');i.hidden=!i.hidden;i.value='';apDraw();if(!i.hidden)i.focus()};
- tabs.forEach((b,i)=>b.onclick=()=>{apTab=i;apLoad()});$('apq').oninput=apDraw;
- const l=$('apl'),pick=(e,info)=>{const c=e.target.closest('[data-i]');if(!c)return;const x=l._a[c.dataset.i];
-  if(apTab==2)installApk(x.path);else if(info)appMenu(x);else FX.appOpen({pkg:x.pkg}).catch(()=>toast('Could not open app'))};
- l.onclick=e=>pick(e,false);l.oncontextmenu=e=>{e.preventDefault();pick(e,true)}}
 // home screen
 const pie=u=>{const T=Math.PI*2,f=Math.min(.99,Math.max(.01,u))*T,P=a=>(60+50*Math.sin(a)).toFixed(1)+' '+(55-46*Math.cos(a)).toFixed(1),
  slice=(a,b,top,side,off)=>{const m=(a+b)/2,d=`M60 55L${P(a)}A50 46 0 ${b-a>Math.PI?1:0} 1 ${P(b)}Z`;let h='';for(let i=14;i>0;i--)h+=`<path d="${d}" fill="${side}" transform="translate(0 ${i})"/>`;
@@ -463,11 +419,10 @@ function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}
  $('crumbs').innerHTML='<span>🏠 Home</span>';$('q').placeholder='Search all files';l.className='home';
  l.innerHTML='<h4>Storage</h4>'+st.roots.map(x=>{const used=x.total?Math.round(100-x.free/x.total*100):0;return`<div class="hm row" data-p="${esc(x.path)}">${pie(used/100)}<div><b>${x.name[0]=='I'?'📱':'💾'} ${esc(x.name)}</b><small><i class="k"></i>Used ${sz(x.total-x.free)} (${used}%)</small><small><i class="k f"></i>Free ${sz(x.free)} (${100-used}%)</small><small>Total ${sz(x.total)}</small></div></div>`}).join('')
  +'<h4>Folders</h4><div class="tiles">'+DIRS.map(([n,d,i])=>tile(`data-p="${esc(join(st.roots[0].path,d))}"`,i,n)).join('')+'</div>'
- +'<h4>Categories</h4><div class="tiles">'+CATS.map((c,i)=>tile(`data-c="${i}"`,c[1],c[0])).join('')+tile('data-a="1"','📱','Apps')+'</div>'
+ +'<h4>Categories</h4><div class="tiles">'+CATS.map((c,i)=>tile(`data-c="${i}"`,c[1],c[0])).join('')+'</div>'
  +(b.length?'<h4>Bookmarks</h4>'+b.map(p=>`<div class="hm row" data-b="${esc(p)}"><span>⭐</span><div>${esc(p.split('/').pop())}<small>${esc(parent(p))}</small></div></div>`).join(''):'');
  l._a=[];thumbs([]);bar()}
 async function homeTap(h){const{p,c,b}=h.dataset;
- if(h.dataset.a)return apOpen();
  if(c)return find(CATS[c][0],{exts:CATS[c][2].split(' '),max:1000});
  if(p)return go(p);
  let f;try{f=(await FX.list({path:parent(b)})).files.find(x=>x.name==b.split('/').pop())}catch(e){}
@@ -1255,7 +1210,7 @@ async function rot(i){const p=pages[i],im=new Image();im.src=p.u;await im.decode
 function mv(i,d){const j=i+d;if(j<0||j>=pages.length)return;[pages[i],pages[j]]=[pages[j],pages[i]];scThumbs()}
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
- if(!$('ap').hidden)$('ap').hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
+ if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme!='dark');
