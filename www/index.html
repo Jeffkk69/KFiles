@@ -371,17 +371,48 @@ function render(){
 function bar(){const b=$('bar'),n=st.sel.size;b.hidden=!!PICK||!(n||st.clip);if(PICK){$('pkd').hidden=!n;$('pkd').textContent='Select ('+n+')';document.body.classList.remove('picking','barup');return}document.body.classList.toggle('picking',!!n);document.body.classList.toggle('barup',!!(n||st.clip));
  b.innerHTML=n?`<button data-a="copy">Copy</button><button data-a="cut">Cut</button><button data-a="ren">Rename</button><button data-a="del">Delete</button><button data-a="more">⋯</button>`
  :st.clip?`<button data-a="paste">Paste here (${st.clip.paths.length})</button><button data-a="no">Cancel</button>`:''}
-// thumbnails: built lazily for visible items, two at a time, cached in memory
-const TC=new Map(),TQ=[];let tbusy=0,tio;
+// thumbnails: visible items first, cached in memory and on disk
+const TC=new Map(),TQ=[];let tlight=0,theavy=0,tio,TDB;
 const thType=f=>{if(f.dir||st.zip)return'';const e=ext(f.name);return IMG.has(e)?'img':VID.has(e)?'vid':e=='pdf'?(f.size<6e7?'pdf':''):/^(docx|pptx|xlsx|xls|ods|odt)$/.test(e)?(f.size<1.5e7?'zipdoc':''):e=='apk'?'apk':TXT.has(e)?'txt':''};
 const tkey=f=>f.path+'|'+f.mtime+'|'+f.size;
+const tdb=()=>TDB||(TDB=new Promise(res=>{try{const q=indexedDB.open('fx_thumbs',1);q.onupgradeneeded=()=>q.result.createObjectStore('t');
+ q.onsuccess=()=>{const d=q.result;try{const s=d.transaction('t','readwrite').objectStore('t'),c=s.count();c.onsuccess=()=>c.result>4000&&s.clear()}catch(e){}res(d)};q.onerror=()=>res(null)}catch(e){res(null)}}));
+async function tget(k){const d=await tdb();if(!d)return;return new Promise(res=>{try{const q=d.transaction('t').objectStore('t').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res()}catch(e){res()}})}
+async function tput(k,v){const d=await tdb();try{d&&d.transaction('t','readwrite').objectStore('t').put(v,k)}catch(e){}}
+// forget thumbnails of files that were deleted or moved to the vault
+async function tdrop(P){for(const p of P)for(const k of [...TC.keys()])if(k.startsWith(p+'|')||k.startsWith(p+'/'))TC.delete(k);
+ const d=await tdb();if(!d)return;try{const s=d.transaction('t','readwrite').objectStore('t');for(const p of P)for(const c of '|/')s.delete(IDBKeyRange.bound(p+c,p+c+'\uffff'))}catch(e){}}
+const tsave=f=>!(VAULT&&f.path.startsWith(VAULT));
+function tset(k,r){TC.set(k,r);if(TC.size>600)TC.delete(TC.keys().next().value)}
 function thumbs(a){tio&&tio.disconnect();TQ.length=0;
- tio=new IntersectionObserver(es=>{es.forEach(x=>{if(!x.isIntersecting)return;tio.unobserve(x.target);TQ.push(x.target)});tpump()},{root:$('list'),rootMargin:'200px'});
+ tio=new IntersectionObserver(es=>{const add=[];es.forEach(x=>{const el=x.target;el._vis=x.isIntersecting;
+   if(!el._vis){const n=TQ.indexOf(el);if(n>=0)TQ.splice(n,1);return}
+   if(el._looking)return;el._looking=1;add.push(el)});
+  Promise.all(add.map(async el=>{const f=el._f,k=tkey(f);let r=TC.get(k);if(r===undefined&&tsave(f))r=await tget(k);el._looking=0;
+   if(r!==undefined){tset(k,r);tio.unobserve(el);el.isConnected&&paint(el,r);return null}return el})).then(m=>{TQ.unshift(...m.filter(el=>el&&el._vis&&el.isConnected&&!TQ.includes(el)));tpump()})},{root:$('list'),rootMargin:'300px'});
  const items=$('list').querySelectorAll('.it');
  a.forEach((f,i)=>{if(!thType(f))return;const el=items[i].firstChild,k=tkey(f);el._f=f;TC.has(k)?paint(el,TC.get(k)):tio.observe(el)})}
-function tpump(){while(tbusy<2&&TQ.length){const el=TQ.shift();if(!el.isConnected)continue;const f=el._f,k=tkey(f);
- if(TC.has(k)){paint(el,TC.get(k));continue}
- tbusy++;Promise.race([makeThumb(f),new Promise((_,n)=>setTimeout(()=>n(),10000))]).catch(()=>null).then(r=>{TC.set(k,r);if(TC.size>600)TC.delete(TC.keys().next().value);el.isConnected&&paint(el,r);tbusy--;tpump()})}}
+const theavyT=t=>t=='vid'||t=='pdf'||t=='zipdoc';
+function tpump(){for(let n=0;n<TQ.length;){const el=TQ[n],f=el._f,k=tkey(f),h=theavyT(thType(f));
+ if(!el.isConnected){TQ.splice(n,1);continue}
+ if(TC.has(k)){TQ.splice(n,1);tio.unobserve(el);paint(el,TC.get(k));continue}
+ if(h?theavy>=2:tlight>=6){n++;continue}
+ TQ.splice(n,1);tio.unobserve(el);h?theavy++:tlight++;
+ let to;Promise.race([makeThumb(f),new Promise((_,no)=>to=setTimeout(no,10000))]).then(r=>{r&&tsave(f)&&tput(k,r);return r},()=>null).then(r=>{clearTimeout(to);tset(k,r);el.isConnected&&paint(el,r);h?theavy--:tlight--;tpump()})}}
+// camera JPEGs carry a small preview near the start of the file, so read only that
+async function exifThumb(u){const ac=new AbortController();try{const r=await fetch(u,{signal:ac.signal});if(!r.body)return null;
+ const rd=r.body.getReader(),parts=[];let len=0;while(len<131072){const{value,done}=await rd.read();if(done)break;parts.push(value);len+=value.length}
+ const b=new Uint8Array(await new Blob(parts).slice(0,131072).arrayBuffer()),v=new DataView(b.buffer);if(v.getUint16(0)!=0xFFD8)return null;
+ let p=2;while(p+10<b.length&&b[p]==0xFF){const size=v.getUint16(p+2);if(b[p+1]==0xE1&&v.getUint32(p+4)==0x45786966)break;if(b[p+1]==0xDA)return null;p+=2+size}
+ const t=p+10,le=v.getUint16(t)==0x4949,g2=o=>v.getUint16(o,le),g4=o=>v.getUint32(o,le);
+ const ifd=o=>{const m={},n=g2(o);for(let i=0;i<n;i++){const e=o+2+i*12;m[g2(e)]=g2(e+2)==3?g2(e+8):g4(e+8)}return{m,next:g4(o+2+n*12)}};
+ const a=ifd(t+g4(t+4));if(!a.next)return null;const m=ifd(t+a.next).m,off=m[0x201],n=m[0x202];if(!off||!n||t+off+n>b.length)return null;
+ const im=await createImageBitmap(new Blob([b.subarray(t+off,t+off+n)],{type:'image/jpeg'}));
+ if(Math.min(im.width,im.height)<110)return null;
+ const o=a.m[0x112]||1,turn=o>4,c=document.createElement('canvas');c.width=turn?im.height:im.width;c.height=turn?im.width:im.height;
+ const x=c.getContext('2d'),W=c.width,H=c.height;
+ x.setTransform(...({2:[-1,0,0,1,W,0],3:[-1,0,0,-1,W,H],4:[1,0,0,-1,0,H],5:[0,1,1,0,0,0],6:[0,1,-1,0,W,0],7:[0,-1,-1,0,W,H],8:[0,-1,1,0,0,H]}[o]||[1,0,0,1,0,0]));
+ x.drawImage(im,0,0);return{src:c.toDataURL('image/jpeg',.8)}}catch(e){return null}finally{ac.abort()}}
 function paint(el,r){if(!r)return;const f=el._f,t=thType(f);el.textContent='';el.classList.add('th');
  if(r.text!=null){const p=document.createElement('pre');p.textContent=r.text;el.append(p)}else{const i=new Image();i.src=r.src;el.append(i);if(t=='apk')el.classList.add('apkt');else if(t!='img'&&t!='vid')el.classList.add('doct')}
  if(t!='img'&&t!='apk'){const m=document.createElement('em');m.textContent=t=='vid'?'▶':icon(f);el.append(m)}}
@@ -392,7 +423,7 @@ function vthumb(u){return new Promise((res,rej)=>{const v=document.createElement
  const done=r=>{clearTimeout(to);v.removeAttribute('src');v.load();r?res(r):rej()},to=setTimeout(done,8000);
  v.onloadeddata=()=>v.currentTime=Math.min(2,(v.duration||0)/10)||.1;v.onseeked=()=>{try{done(shrink(v,v.videoWidth,v.videoHeight))}catch(e){done()}};v.onerror=()=>done();v.src=u})}
 async function makeThumb(f){const t=thType(f),e=ext(f.name),u=url(f.path);
- if(t=='img'){const i=new Image();i.src=u;await i.decode();return shrink(i,i.naturalWidth||320,i.naturalHeight||320)}
+ if(t=='img'){if(e=='jpg'||e=='jpeg'){const q=await exifThumb(u);if(q)return q}const i=new Image();i.decoding='async';i.src=u;await i.decode();return shrink(i,i.naturalWidth||320,i.naturalHeight||320)}
  if(t=='vid')return vthumb(u);
  if(t=='apk'){const r=await FX.apkIcon({path:f.path});return r&&r.png?{src:'data:image/png;base64,'+r.png}:null}
  if(t=='txt'){const x=await head(u);return x.trim()?{text:x}:null}
@@ -879,9 +910,9 @@ $('q').onkeydown=e=>{if(e.key=='Enter'&&st.q.length>1){e.target.blur();find('Sea
 async function del(P){const bin=P[0].startsWith(TR()+'/')||P[0].startsWith(VAULT);
  if(!confirm(bin?'Permanently delete '+P.length+' item(s)?':'Move '+P.length+' item(s) to the recycle bin?'))return;
  const m=tmap();await FX.mkdir({path:TR()});
- for(const p of P){if(bin){await FX.remove({path:p});delete m[p]}else{const t=join(TR(),Date.now()+'_'+p.split('/').pop());if((await FX.move({from:p,to:t})).ok)m[t]=p}}
+ tdrop(P);for(const p of P){if(bin){await FX.remove({path:p});delete m[p]}else{const t=join(TR(),Date.now()+'_'+p.split('/').pop());if((await FX.move({from:p,to:t})).ok)m[t]=p}}
  localStorage.fx_trash=JSON.stringify(m);rf(P)}
-async function empty(){if(confirm('Permanently delete everything in the recycle bin?')){await FX.remove({path:TR()});localStorage.fx_trash='{}';toast('Recycle bin emptied');await FX.mkdir({path:TR()});if(st.home)goHome();else rf()}}
+async function empty(){if(confirm('Permanently delete everything in the recycle bin?')){await FX.remove({path:TR()});tdrop([TR()]);localStorage.fx_trash='{}';toast('Recycle bin emptied');await FX.mkdir({path:TR()});if(st.home)goHome();else rf()}}
 async function newTxt(){if(st.home||st.virt)return toast('Open a folder first');const n=await askText('File name','note.txt');if(n){await FX.write({path:join(st.cwd,n),data:''});rf()}}
 let VM=false;
 async function more(P){const showV=VM;VM=false;const one=P.length==1,bin=P[0].startsWith(TR()+'/'),o=[
@@ -1016,7 +1047,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&st.cwd.sta
 async function toV(P){if(!confirm('Move '+P.length+' item(s) into the private vault? They will disappear from every other app.'))return;
  const m=JSON.parse(localStorage.fx_vmap||'{}'),old=[];
  for(const p of P){const f=st.items.find(x=>x.path==p);if(f&&f.dir)(await FX.search({path:p,hidden:true,max:5000})).files.forEach(x=>old.push(x.path));else old.push(p);
-  const t=join(VAULT,p.split('/').pop());if((await FX.move({from:p,to:t})).ok)m[t]=p}
+  const t=join(VAULT,p.split('/').pop());if((await FX.move({from:p,to:t})).ok){m[t]=p;tdrop([p])}}
  localStorage.fx_vmap=JSON.stringify(m);await FX.scan({paths:old});rf(P)}
 async function fromV(P){const m=JSON.parse(localStorage.fx_vmap||'{}'),nw=[];
  for(const p of P){const d=m[p]||join(st.roots[0].path,'Download/'+p.split('/').pop());await FX.mkdir({path:parent(d)});if((await FX.move({from:p,to:d})).ok){nw.push(d);delete m[p]}}
