@@ -16,6 +16,11 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           grep -q REQUEST_INSTALL_PACKAGES $M || sed -i '0,/<application/s//<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\/>\n    <application/' $M
           grep REQUEST_INSTALL_PACKAGES $M
+      - name: Allow listing installed apps
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q QUERY_ALL_PACKAGES $M || sed -i '0,/<application/s//<uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"\/>\n    <application/' $M
+          grep QUERY_ALL_PACKAGES $M
       - name: Fix browser uploads
         run: |
           python3 - <<'PY'
