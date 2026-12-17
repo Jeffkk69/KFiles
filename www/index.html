@@ -419,10 +419,10 @@ function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}
  $('crumbs').innerHTML='<span>🏠 Home</span>';$('q').placeholder='Search all files';l.className='home';
  l.innerHTML='<h4>Storage</h4>'+st.roots.map(x=>{const used=x.total?Math.round(100-x.free/x.total*100):0;return`<div class="hm row" data-p="${esc(x.path)}">${pie(used/100)}<div><b>${x.name[0]=='I'?'📱':'💾'} ${esc(x.name)}</b><small><i class="k"></i>Used ${sz(x.total-x.free)} (${used}%)</small><small><i class="k f"></i>Free ${sz(x.free)} (${100-used}%)</small><small>Total ${sz(x.total)}</small></div></div>`}).join('')
  +'<h4>Folders</h4><div class="tiles">'+DIRS.map(([n,d,i])=>tile(`data-p="${esc(join(st.roots[0].path,d))}"`,i,n)).join('')+'</div>'
- +'<h4>Categories</h4><div class="tiles">'+CATS.map((c,i)=>tile(`data-c="${i}"`,c[1],c[0])).join('')+'</div>'
+ +'<h4>Categories</h4><div class="tiles">'+CATS.map((c,i)=>tile(`data-c="${i}"`,c[1],c[0])).join('')+tile('data-app="1"','🤖','Apps')+'</div>'
  +(b.length?'<h4>Bookmarks</h4>'+b.map(p=>`<div class="hm row" data-b="${esc(p)}"><span>⭐</span><div>${esc(p.split('/').pop())}<small>${esc(parent(p))}</small></div></div>`).join(''):'');
  l._a=[];thumbs([]);bar()}
-async function homeTap(h){const{p,c,b}=h.dataset;
+async function homeTap(h){const{p,c,b}=h.dataset;if(h.dataset.app)return openApps();
  if(c)return find(CATS[c][0],{exts:CATS[c][2].split(' '),max:1000});
  if(p)return go(p);
  let f;try{f=(await FX.list({path:parent(b)})).files.find(x=>x.name==b.split('/').pop())}catch(e){}
@@ -1208,9 +1208,37 @@ function crop(R,start){return new Promise(res=>{
  $('ca').onclick=()=>{box.hidden=true;res(q)};draw()})}
 async function rot(i){const p=pages[i],im=new Image();im.src=p.u;await im.decode();const c=document.createElement('canvas');c.width=p.h;c.height=p.w;const x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(im,0,0);pages[i]={...p,w:c.width,h:c.height,u:c.toDataURL('image/jpeg',.92),r:((p.r||0)+1)%4};scThumbs()}
 function mv(i,d){const j=i+d;if(j<0||j>=pages.length)return;[pages[i],pages[j]]=[pages[j],pages[i]];scThumbs()}
+// ---- Apps screen: installed apps via FX.apps ----
+const AP=document.createElement('div');AP.id='AP';AP.hidden=true;
+AP.innerHTML='<div id="aph"><button id="apx">←</button><b>Apps</b><input id="apq" placeholder="Search apps"></div><nav id="apt"><button data-u="1" class="on">Installed</button><button data-u="0">All</button></nav><div id="apg"></div>';
+document.body.append(AP);
+const apStyle=document.createElement('style');apStyle.textContent=`
+#AP{position:fixed;inset:0;z-index:8;background:var(--bg);color:var(--t);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#AP[hidden]{display:none}
+#aph{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--s)}
+#aph b{font-size:18px}#apx{font-size:22px}
+#apq{flex:1;min-width:0;background:var(--s2);border:0;border-radius:10px;color:var(--t);padding:9px 12px;font:inherit;user-select:text}
+#apt{display:flex;background:var(--s)}#apt button{flex:1;border-radius:0;padding:12px 0;color:var(--m);font-weight:600}
+#apt button.on{color:var(--a);box-shadow:inset 0 -3px var(--a)}
+#apg{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 4px calc(12px + env(safe-area-inset-bottom));align-content:start}
+.ap{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border-radius:12px;min-width:0}
+.ap:active{background:var(--s2)}
+.ap img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+.ap b{font-weight:500;font-size:12px;line-height:1.2;text-align:center;width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+`;document.head.append(apStyle);
+let APS=null,apU=1;
+async function openApps(){AP.hidden=false;$('apg').innerHTML='<div class="empty">Loading…</div>';
+ if(!APS){try{APS=(await FX.apps()).apps.sort((a,b)=>a.name.toLowerCase().localeCompare(b.name.toLowerCase()))}catch(e){AP.hidden=true;return toast('Could not load apps')}}apDraw()}
+function apDraw(){const q=$('apq').value.toLowerCase(),a=APS.filter(x=>(!apU||x.user)&&x.name.toLowerCase().includes(q));
+ $('apg').innerHTML=a.length?a.map(x=>`<div class="ap" data-p="${esc(x.pkg)}"><img src="data:image/png;base64,${x.png}"><b>${esc(x.name)}</b></div>`).join(''):'<div class="empty">No apps</div>'}
+$('apx').onclick=()=>AP.hidden=true;$('apq').oninput=apDraw;
+$('apt').onclick=e=>{const b=e.target.closest('button');if(!b)return;apU=+b.dataset.u;$('apt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b));apDraw()};
+$('apg').onclick=async e=>{const d=e.target.closest('.ap');if(!d)return;const p=d.dataset.p;
+ const f=await pick([['Open',()=>FX.appOpen({pkg:p}).catch(()=>toast('Could not open app'))],['App info',()=>FX.appOpen({pkg:p,info:true}).catch(()=>toast('Could not open info'))],
+  ['Back up APK',async()=>{toast('Backing up…');try{const r=await FX.appExport({pkg:p,dir:join(st.roots[0].path,'Download/AppBackups')});toast('Saved '+r.path.split('/').pop())}catch(x){toast('Backup failed')}}]]);f&&f()};
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
- if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
+ if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme!='dark');
