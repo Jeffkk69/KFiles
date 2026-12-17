@@ -506,12 +506,6 @@ public class FXPlugin extends Plugin {
     cr().takePersistableUriPermission(d.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
     done(c, true);
   }
-  // only the system may eject or format, so open its storage screen
-  @PluginMethod public void storageSettings(PluginCall c) {
-    try { getActivity().startActivity(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); }
-    catch (Exception e) { getActivity().startActivity(new Intent(Settings.ACTION_SETTINGS)); }
-    c.resolve();
-  }
   private void done(PluginCall c, boolean ok) { JSObject o = new JSObject(); o.put("ok", ok); c.resolve(o); }
   private boolean del(File f) {
     if (f.isDirectory()) { File[] k = f.listFiles(); if (k != null) for (File x : k) del(x); }
