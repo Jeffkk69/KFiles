@@ -1,6 +1,8 @@
 package com.jeff.filex;
 import android.content.Intent;
 import android.net.Uri;
+import android.database.Cursor;
+import android.provider.DocumentsContract;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.Settings;
@@ -94,7 +96,7 @@ public class FXPlugin extends Plugin {
   // every mounted volume, including USB flash drives (which often have no app-specific folder)
   @PluginMethod public void roots(PluginCall c) {
     String main = Environment.getExternalStorageDirectory().getAbsolutePath();
-    Map<String, String> vols = new LinkedHashMap<>(); vols.put(main, "Internal storage");
+    Map<String, String> vols = new LinkedHashMap<>(); vols.put(main, "Internal storage"); Map<String, String> ids = new HashMap<>();
     android.os.storage.StorageManager sm = (android.os.storage.StorageManager) getContext().getSystemService(android.content.Context.STORAGE_SERVICE);
     for (android.os.storage.StorageVolume v : sm.getStorageVolumes()) {
       String state = v.getState();
@@ -105,42 +107,44 @@ public class FXPlugin extends Plugin {
       if (d == null && v.getUuid() != null) d = new File("/storage/" + v.getUuid());
       if (d == null) continue;
       String name = v.getDescription(getContext());
-      if (d.listFiles() == null) name += " (no access)";
-      vols.put(d.getAbsolutePath(), name);
+      vols.put(d.getAbsolutePath(), name); if (v.getUuid() != null) ids.put(d.getAbsolutePath(), v.getUuid());
     }
     JSArray a = new JSArray();
     for (Map.Entry<String, String> e : vols.entrySet()) {
       File f = new File(e.getKey()); JSObject o = new JSObject(); o.put("path", e.getKey()); o.put("name", e.getValue());
-      o.put("free", f.getFreeSpace()); o.put("total", f.getTotalSpace()); a.put(o);
+      o.put("free", f.getFreeSpace()); o.put("total", f.getTotalSpace());
+      if (!e.getKey().equals(main)) {
+        o.put("removable", true);
+        if (f.listFiles() == null) { Uri t = tree(ids.get(e.getKey())); if (t == null) o.put("locked", true); else { o.put("saf", t.toString()); o.put("uuid", ids.get(e.getKey())); } }
+      }
+      a.put(o);
     }
     JSObject r = new JSObject(); r.put("roots", a); c.resolve(r);
   }
   @PluginMethod public void list(PluginCall c) {
-    File[] fs = new File(c.getString("path")).listFiles(); JSArray a = new JSArray();
-    if (fs != null) for (File f : fs) {
-      JSObject o = new JSObject(); o.put("name", f.getName()); o.put("dir", f.isDirectory());
-      o.put("size", f.length()); o.put("mtime", f.lastModified()); a.put(o);
+    String p = c.getString("path"); JSArray a = new JSArray();
+    Uri[] s = saf(p);
+    if (s == null) {
+      File[] fs = new File(p).listFiles();
+      if (fs != null) for (File f : fs) a.put(item(f.getName(), f.isDirectory(), f.length(), f.lastModified()));
+    } else {
+      Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(s[0], DocumentsContract.getDocumentId(s[1]));
+      try (Cursor q = cr().query(kids, COLS, null, null, null)) {
+        while (q != null && q.moveToNext()) a.put(item(q.getString(0), DocumentsContract.Document.MIME_TYPE_DIR.equals(q.getString(1)), q.getLong(2), q.getLong(3)));
+      } catch (Exception e) {}
     }
     JSObject r = new JSObject(); r.put("files", a); c.resolve(r);
   }
-  @PluginMethod public void mkdir(PluginCall c) { done(c, new File(c.getString("path")).mkdirs()); }
-  @PluginMethod public void rename(PluginCall c) { done(c, new File(c.getString("from")).renameTo(new File(c.getString("to")))); }
-  @PluginMethod public void remove(PluginCall c) { done(c, del(new File(c.getString("path")))); }
+  @PluginMethod public void mkdir(PluginCall c) { done(c, mk(c.getString("path"))); }
+  @PluginMethod public void rename(PluginCall c) { String f = c.getString("from"), t = c.getString("to"); done(c, saf(f) == null ? new File(f).renameTo(new File(t)) : mv(f, t)); }
+  @PluginMethod public void remove(PluginCall c) { done(c, rm(c.getString("path"))); }
   @PluginMethod public void copy(PluginCall c) {
-    try { cp(new File(c.getString("from")), new File(c.getString("to"))); done(c, true); } catch (Exception e) { done(c, false); }
+    try { cpAny(c.getString("from"), c.getString("to")); done(c, true); } catch (Exception e) { done(c, false); }
   }
-  @PluginMethod public void move(PluginCall c) {
-    File s = new File(c.getString("from")), d = new File(c.getString("to"));
-    boolean ok = s.renameTo(d);
-    if (!ok) try { cp(s, d); ok = del(s); } catch (Exception e) {}
-    done(c, ok);
-  }
+  @PluginMethod public void move(PluginCall c) { done(c, mv(c.getString("from"), c.getString("to"))); }
   @PluginMethod public void write(PluginCall c) {
-    try {
-      File f = new File(c.getString("path")); f.getParentFile().mkdirs();
-      try (OutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(c.getString("data"), Base64.DEFAULT)); }
-      done(c, true);
-    } catch (Exception e) { done(c, false); }
+    try (OutputStream o = out(c.getString("path"))) { o.write(Base64.decode(c.getString("data"), Base64.DEFAULT)); done(c, true); }
+    catch (Exception e) { done(c, false); }
   }
   private JSObject info(File f) { JSObject o = new JSObject(); o.put("name", f.getName()); o.put("dir", f.isDirectory()); o.put("size", f.length()); o.put("mtime", f.lastModified()); o.put("path", f.getAbsolutePath()); return o; }
   @PluginMethod public void search(PluginCall c) {
@@ -190,7 +194,7 @@ public class FXPlugin extends Plugin {
     try (InputStream i = new FileInputStream(f)) { byte[] b = new byte[65536]; int r; while ((r = i.read(b)) > 0) z.write(b, 0, r); }
     z.closeEntry();
   }
-  private Uri uri(String p) { return FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fxprovider", new File(p)); }
+  private Uri uri(String p) { Uri[] s = saf(p); if (s != null) return s[1]; return FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fxprovider", new File(p)); }
   private String mime(String p) { String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(p.substring(p.lastIndexOf('.') + 1).toLowerCase()); return m == null ? "*/*" : m; }
   @PluginMethod public void open(PluginCall c) {
     try {
@@ -414,6 +418,99 @@ public class FXPlugin extends Plugin {
       ByteArrayOutputStream o = new ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.PNG, 100, o);
       JSObject r = new JSObject(); r.put("png", Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)); c.resolve(r);
     } catch (Exception e) { c.reject("no icon"); }
+  }
+  // ---- USB drives the app can't read by path: go through the folder Android's picker granted ----
+  private static final String[] COLS = {"_display_name", "mime_type", "_size", "last_modified"};
+  private android.content.ContentResolver cr() { return getContext().getContentResolver(); }
+  private JSObject item(String n, boolean dir, long size, long mtime) { JSObject o = new JSObject(); o.put("name", n); o.put("dir", dir); o.put("size", size); o.put("mtime", mtime); return o; }
+  private Uri tree(String uuid) {
+    if (uuid != null) for (android.content.UriPermission p : cr().getPersistedUriPermissions())
+      if (DocumentsContract.getTreeDocumentId(p.getUri()).equals(uuid + ":")) return p.getUri();
+    return null;
+  }
+  /** {tree, document} for a path on a granted drive, or null for ordinary file paths. */
+  private Uri[] saf(String path) {
+    for (android.os.storage.StorageVolume v : ((android.os.storage.StorageManager) getContext().getSystemService(android.content.Context.STORAGE_SERVICE)).getStorageVolumes()) {
+      File d = Build.VERSION.SDK_INT >= 30 ? v.getDirectory() : null;
+      if (v.isPrimary() || v.getUuid() == null) continue;
+      String root = d != null ? d.getAbsolutePath() : "/storage/" + v.getUuid();
+      if (!(path.equals(root) || path.startsWith(root + "/")) || new File(root).listFiles() != null) continue;
+      Uri t = tree(v.getUuid()); if (t == null) return null;
+      String rel = path.length() > root.length() ? path.substring(root.length() + 1) : "";
+      return new Uri[]{t, DocumentsContract.buildDocumentUriUsingTree(t, v.getUuid() + ":" + rel)};
+    }
+    return null;
+  }
+  private String mimeOf(Uri u) { try (Cursor q = cr().query(u, COLS, null, null, null)) { return q != null && q.moveToFirst() ? q.getString(1) : null; } catch (Exception e) { return null; } }
+  private boolean isDir(String p) { Uri[] s = saf(p); return s == null ? new File(p).isDirectory() : DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeOf(s[1])); }
+  private boolean mk(String p) {
+    Uri[] s = saf(p); if (s == null) return new File(p).mkdirs() || new File(p).isDirectory();
+    if (mimeOf(s[1]) != null) return true;
+    File f = new File(p); if (!mk(f.getParent())) return false;
+    try { return DocumentsContract.createDocument(cr(), saf(f.getParent())[1], DocumentsContract.Document.MIME_TYPE_DIR, f.getName()) != null; } catch (Exception e) { return false; }
+  }
+  private OutputStream out(String p) throws IOException {
+    Uri[] s = saf(p); File f = new File(p);
+    if (s == null) { f.getParentFile().mkdirs(); return new FileOutputStream(f); }
+    if (mimeOf(s[1]) != null) return cr().openOutputStream(s[1], "wt");
+    if (!mk(f.getParent())) throw new IOException("No folder");
+    Uri n = DocumentsContract.createDocument(cr(), saf(f.getParent())[1], "application/octet-stream", f.getName());
+    if (n == null) throw new IOException("Not created");
+    return cr().openOutputStream(n, "wt");
+  }
+  private boolean rm(String p) {
+    Uri[] s = saf(p); if (s == null) return del(new File(p));
+    try { return DocumentsContract.deleteDocument(cr(), s[1]); } catch (Exception e) { return false; }
+  }
+  private void cpAny(String from, String to) throws IOException {
+    Uri[] a = saf(from), b = saf(to);
+    if (a == null && b == null) { cp(new File(from), new File(to)); return; }
+    if (to.equals(from) || to.startsWith(from + "/")) throw new IOException("Can't copy into itself");
+    if (isDir(from)) {
+      if (!mk(to)) throw new IOException("No folder");
+      List<String> names = new ArrayList<>();
+      if (a == null) { String[] k = new File(from).list(); if (k == null) throw new IOException("Unreadable"); Collections.addAll(names, k); }
+      else try (Cursor q = cr().query(DocumentsContract.buildChildDocumentsUriUsingTree(a[0], DocumentsContract.getDocumentId(a[1])), COLS, null, null, null)) {
+        if (q == null) throw new IOException("Unreadable");
+        while (q.moveToNext()) names.add(q.getString(0));
+      }
+      for (String n : names) cpAny(from + "/" + n, to + "/" + n);
+      return;
+    }
+    try (InputStream i = a == null ? new FileInputStream(from) : cr().openInputStream(a[1]); OutputStream o = out(to)) {
+      byte[] buf = new byte[65536]; int n; while ((n = i.read(buf)) > 0) o.write(buf, 0, n);
+    }
+  }
+  private boolean mv(String from, String to) {
+    Uri[] a = saf(from), b = saf(to);
+    if (a == null && b == null && new File(from).renameTo(new File(to))) return true;
+    try {
+      if (a != null && b != null && new File(from).getParent().equals(new File(to).getParent()))
+        return DocumentsContract.renameDocument(cr(), a[1], new File(to).getName()) != null;
+      cpAny(from, to); return rm(from);
+    } catch (Exception e) { return false; }
+  }
+  // ask for access to a drive with Android's folder picker
+  @PluginMethod public void usbGrant(PluginCall c) {
+    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+    if (Build.VERSION.SDK_INT >= 29) for (android.os.storage.StorageVolume v : ((android.os.storage.StorageManager) getContext().getSystemService(android.content.Context.STORAGE_SERVICE)).getStorageVolumes()) {
+      File d = Build.VERSION.SDK_INT >= 30 ? v.getDirectory() : null;
+      if (d != null && d.getAbsolutePath().equals(c.getString("path"))) i = v.createOpenDocumentTreeIntent();
+    }
+    startActivityForResult(c, i, "usbGranted");
+  }
+  @com.getcapacitor.annotation.ActivityCallback private void usbGranted(PluginCall c, androidx.activity.result.ActivityResult r) {
+    if (c == null) return;
+    Intent d = r.getData();
+    if (r.getResultCode() != android.app.Activity.RESULT_OK || d == null || d.getData() == null) { done(c, false); return; }
+    cr().takePersistableUriPermission(d.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+    done(c, true);
+  }
+  // only the system may eject or format, so open its storage screen
+  @PluginMethod public void storageSettings(PluginCall c) {
+    try { getActivity().startActivity(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); }
+    catch (Exception e) { getActivity().startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+    c.resolve();
   }
   private void done(PluginCall c, boolean ok) { JSObject o = new JSObject(); o.put("ok", ok); c.resolve(o); }
   private boolean del(File f) {
