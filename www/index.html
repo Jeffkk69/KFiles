@@ -493,7 +493,12 @@ $('vw').onclick=()=>{st.view=st.view=='list'?'grid':'list';localStorage.fx_view=
 $('so').onclick=()=>{st.sort={name:'date',date:'size',size:'name'}[st.sort];localStorage.fx_sort=st.sort;toast('Sorted by '+st.sort);render()};
 $('sb').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('crumbs').hidden=!q.hidden;if(!q.hidden){q.focus()}else{st.q='';q.value='';render()}};
 $('q').oninput=e=>{st.q=e.target.value;render()};
-$('grant').onclick=()=>FX.request();document.addEventListener('visibilitychange',()=>!document.hidden&&boot());
+$('grant').onclick=()=>FX.request();const sig=a=>a.map(f=>f.name+'|'+f.size+'|'+f.mtime).sort().join('\n');
+// returning to the app: quietly re-list the open folder so new/changed files show up (keeps scroll + selection state)
+async function softRefresh(){const p=st.cwd;if(!p||st.home||st.virt||st.zip||st.sel.size||p.startsWith(VAULT))return;
+ try{const r=await FX.list({path:p});if(st.cwd!==p||st.virt||st.home||st.zip||st.sel.size)return;if(sig(r.files)==sig(st.items))return;
+ const l=$('list'),y=l.scrollTop;st.items=r.files.map(f=>({...f,path:join(p,f.name)}));render();l.scrollTop=y}catch(e){}}
+document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;await boot();softRefresh()});
 // viewer
 // try the system browser; resolves true only if the app actually went to the background
 function openInBrowser(f){return new Promise(res=>{let done=0;const fin=v=>{if(done)return;done=1;document.removeEventListener('visibilitychange',h);clearTimeout(t);res(v)},
