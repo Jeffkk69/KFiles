@@ -41,6 +41,8 @@ jobs:
           grep -rq "class FXProvider" android/app/src/main/java || { echo "Old FXPlugin.java in build: replace it in the repo"; exit 1; }
       - name: Add Wi-Fi transfer plugin
         run: python3 add_wifi_plugin.py
+      - name: Register for USB flash drives
+        run: python3 add_usb.py
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with: {name: Files-apk, path: android/app/build/outputs/apk/debug/app-debug.apk}
