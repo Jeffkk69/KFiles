@@ -689,7 +689,7 @@ function peTap(p,x,y,tool){
  else if(tool=='mark'){const w=pe.s*1.3;it={id:pe.uid++,t:'mark',k:'check',p:p.i,x:x-w/2,y:y-w/2,w,h:w,c:pe.c}}
  else return pe.undo.pop();
  pe.items.push(it);peLayer(p);peTool(tool);peSelect(it.id);if(tool=='text')peEditText(it)}
-$('pesc').addEventListener('pointerdown',e=>{if(!pe||e.button>0)return;if(e.target.closest('.pf')||e.target.closest('[contenteditable=true]'))return;
+$('pesc').addEventListener('pointerdown',e=>{if(!pe||e.button>0||e.isPrimary===false)return;if(e.target.closest('.pf')||e.target.closest('[contenteditable=true]'))return;
  const ae=document.activeElement;if(ae&&ae.isContentEditable)ae.blur();
  const pl=e.target.closest('.pl');if(!pl)return;const p=pe.pages[+pl.parentNode.dataset.i],R=pl.getBoundingClientRect(),
   P=ev=>[(ev.clientX-R.left)/R.width*p.dw,(ev.clientY-R.top)/R.height*p.dh],rh=e.target.closest('.rh'),
@@ -779,7 +779,18 @@ function peClose(force){if(!pe)return;if(pe.dirty&&!force&&!confirm('Discard you
  PEL.hidden=true;$('pesg').hidden=true;$('pesc').innerHTML='';pe=null}
 $('pex').onclick=()=>peClose();$('pes').onclick=peSave;
 $('peun').onclick=()=>{if(!pe)return;if(!pe.undo.length)return toast('Nothing to undo');pe.items=JSON.parse(pe.undo.pop());pe.sel=null;peLayers();peBar()};
-const peZoom=d=>{if(!pe)return;pe.zoom=peClamp(pe.zoom+d,1,3);peLayout()};$('pez1').onclick=()=>peZoom(.5);$('pez2').onclick=()=>peZoom(-.5);
+const peZoom=d=>{if(!pe)return;pe.zoom=peClamp(pe.zoom+d,1,4);peLayout()};$('pez1').onclick=()=>peZoom(.5);$('pez2').onclick=()=>peZoom(-.5);
+// pinch to zoom in the PDF editor (live resize, sharp re-render on release)
+{const sc=$('pesc');let pp=null;const g=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
+sc.style.touchAction='pan-x pan-y';
+sc.addEventListener('touchstart',e=>{if(pe&&e.touches.length==2)pp={d:g(e.touches),z:pe.zoom}},{passive:true});
+sc.addEventListener('touchmove',e=>{if(!pp||!pe||e.touches.length<2)return;e.preventDefault();const t=e.touches,R=sc.getBoundingClientRect(),
+ x=(t[0].clientX+t[1].clientX)/2-R.left,y=(t[0].clientY+t[1].clientY)/2-R.top,old=pe.zoom,l=sc.scrollLeft,tp=sc.scrollTop,base=Math.max(200,sc.clientWidth-24);
+ pe.zoom=peClamp(pp.z*g(t)/pp.d,1,4);
+ for(const p of pe.pages){const cw=base*pe.zoom;p.w.style.width=cw+'px';p.w.style.height=cw*p.dh/p.dw+'px';p.w.style.setProperty('--sc',cw/p.dw)}
+ sc.scrollLeft=(l+x)*pe.zoom/old-x;sc.scrollTop=(tp+y)*pe.zoom/old-y},{passive:false});
+const end=e=>{if(pp&&e.touches.length<2){pp=null;if(pe){pe.pages.forEach(p=>p.rs='');peVisible()}}};
+sc.addEventListener('touchend',end,{passive:true});sc.addEventListener('touchcancel',end,{passive:true})}
 $('pesc').addEventListener('scroll',()=>{if(!pe)return;clearTimeout(pe.vt);pe.vt=setTimeout(peVisible,80)},{passive:true});
 addEventListener('resize',()=>{if(pe)peLayout()});
 async function odt(u,b){const x=await(await JSZip.loadAsync(await bytes(u))).file('content.xml').async('string');
