@@ -91,15 +91,28 @@ public class FXPlugin extends Plugin {
     } catch (Exception e) {}
     c.resolve();
   }
+  // every mounted volume, including USB flash drives (which often have no app-specific folder)
   @PluginMethod public void roots(PluginCall c) {
-    JSArray a = new JSArray(); Set<String> seen = new LinkedHashSet<>();
-    seen.add(Environment.getExternalStorageDirectory().getAbsolutePath());
-    for (File f : getContext().getExternalFilesDirs(null)) {
-      if (f == null) continue; String p = f.getAbsolutePath(); int i = p.indexOf("/Android/data");
-      if (i > 0) seen.add(p.substring(0, i));
+    String main = Environment.getExternalStorageDirectory().getAbsolutePath();
+    Map<String, String> vols = new LinkedHashMap<>(); vols.put(main, "Internal storage");
+    android.os.storage.StorageManager sm = (android.os.storage.StorageManager) getContext().getSystemService(android.content.Context.STORAGE_SERVICE);
+    for (android.os.storage.StorageVolume v : sm.getStorageVolumes()) {
+      String state = v.getState();
+      if (v.isPrimary() || !(state.equals(Environment.MEDIA_MOUNTED) || state.equals(Environment.MEDIA_MOUNTED_READ_ONLY))) continue;
+      File d = null;
+      if (Build.VERSION.SDK_INT >= 30) d = v.getDirectory();
+      else try { d = new File((String) v.getClass().getMethod("getPath").invoke(v)); } catch (Exception e) {}
+      if (d == null && v.getUuid() != null) d = new File("/storage/" + v.getUuid());
+      if (d == null) continue;
+      String name = v.getDescription(getContext());
+      if (d.listFiles() == null) name += " (no access)";
+      vols.put(d.getAbsolutePath(), name);
     }
-    int n = 0;
-    for (String p : seen) { JSObject o = new JSObject(); o.put("path", p); o.put("name", n++ == 0 ? "Internal storage" : "SD card"); o.put("free", new File(p).getFreeSpace()); o.put("total", new File(p).getTotalSpace()); a.put(o); }
+    JSArray a = new JSArray();
+    for (Map.Entry<String, String> e : vols.entrySet()) {
+      File f = new File(e.getKey()); JSObject o = new JSObject(); o.put("path", e.getKey()); o.put("name", e.getValue());
+      o.put("free", f.getFreeSpace()); o.put("total", f.getTotalSpace()); a.put(o);
+    }
     JSObject r = new JSObject(); r.put("roots", a); c.resolve(r);
   }
   @PluginMethod public void list(PluginCall c) {
