@@ -321,10 +321,9 @@ body.barup #hd{padding-bottom:4px}
 #btns button#fab:nth-child(n){background:#c6f0d8;transform:none;margin:0;border:0}
 #btns button:nth-child(n) i,#btns button:nth-child(n) small{color:#1b2433}
 .tool{position:fixed;inset:0;z-index:11;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.tool[hidden]{display:none}.tool header,.tool footer,.tool nav{display:flex;gap:8px;align-items:center;padding:8px 10px}.tool nav{overflow-x:auto;flex:none}
-.tool button{background:var(--s2);color:var(--t);border:0;border-radius:10px;padding:10px 12px;white-space:nowrap}.tool button.on{background:var(--a);color:#fff}.tool button:disabled{opacity:.4}
-.tool footer button{flex:1}#clb,#wfb{flex:1;overflow-y:auto;padding:0 12px 12px}#clb label{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--s2)}
-#clb label div{flex:1;min-width:0;overflow-wrap:anywhere}#clb small{display:block;color:var(--m)}#clb h4{margin:14px 0 2px}#clb input{width:20px;height:20px;flex:none}
+.tool[hidden]{display:none}.tool header{display:flex;gap:8px;align-items:center;padding:8px 10px}
+.tool button{background:var(--s2);color:var(--t);border:0;border-radius:10px;padding:10px 12px}
+#wfb{flex:1;overflow-y:auto;padding:0 12px 12px}
 #wfb{text-align:center}#wfb .big{font-size:22px;font-weight:700;overflow-wrap:anywhere;user-select:text;margin:4px 0 18px}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
@@ -333,7 +332,6 @@ body.barup #hd{padding-bottom:4px}
 <button id="sc"><i>📷</i><small>Scan</small></button><button id="vw"><i>▦</i><small>View</small></button><button id="so"><i>⇅</i><small>Sort</small></button><button id="mo"><i>⋮</i><small>More</small></button></div></header>
 <div id="perm" hidden><div style="font-size:60px">📁</div><div><b>Allow access to all files</b><br><span style="color:var(--m)">Turn on “Allow access to manage all files” for this app, then come back.</span></div><button id="grant">Open settings</button></div>
 <div id="list"></div>
-<div id="CL" class="tool" hidden><header><button id="clx">‹ Back</button><b>Clean up</b></header><nav id="clt"></nav><div id="clb"></div><footer><button id="cle">Empty recycle bin</button><button id="cld" disabled>Move to bin</button></footer></div>
 <div id="WF" class="tool" hidden><header><button id="wfx">‹ Back</button><b>Wi-Fi transfer</b></header><div id="wfb"></div></div>
 <div id="bar" hidden></div>
 <div id="v" hidden><header><div id="vt"></div>
@@ -458,12 +456,12 @@ function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}
  $('crumbs').innerHTML='<span>🏠 Home</span>';$('q').placeholder='Search all files';l.className='home';
  l.innerHTML='<h4>Storage</h4>'+st.roots.map(x=>{const used=x.total?Math.round(100-x.free/x.total*100):0;return`<div class="hm row" data-p="${esc(x.path)}">${pie(used/100)}<div><b>${x.name[0]=='I'?'📱':'💾'} ${esc(x.name)}</b><small><i class="k"></i>Used ${sz(x.total-x.free)} (${used}%)</small><small><i class="k f"></i>Free ${sz(x.free)} (${100-used}%)</small><small>Total ${sz(x.total)}</small></div></div>`}).join('')
  +'<h4>Folders</h4><div class="tiles">'+DIRS.map(([n,d,i])=>tile(`data-p="${esc(join(st.roots[0].path,d))}"`,i,n)).join('')+'</div>'
- +'<h4>Tools</h4><div class="tiles">'+tile('data-tool="clean"','🧹','Clean up')+tile('data-tool="wifi"','📶','Wi-Fi transfer')+'</div>'
+ +'<h4>Tools</h4><div class="tiles">'+tile('data-tool="wifi"','📶','Wi-Fi transfer')+'</div>'
  +'<h4>Categories</h4><div class="tiles">'+CATS.map((c,i)=>tile(`data-c="${i}"`,c[1],c[0])).join('')+tile('data-app="1"','🤖','Apps')+'</div>'
  +(b.length?'<h4>Bookmarks</h4>'+b.map(p=>`<div class="hm row" data-b="${esc(p)}"><span>⭐</span><div>${esc(p.split('/').pop())}<small>${esc(parent(p))}</small></div></div>`).join(''):'');
  l._a=[];thumbs([]);bar()}
 async function homeTap(h){const{p,c,b}=h.dataset;if(h.dataset.app)return openApps();
- if(h.dataset.tool)return h.dataset.tool=='clean'?clOpen():wfOpen();
+ if(h.dataset.tool)return wfOpen();
  if(c)return find(CATS[c][0],{exts:CATS[c][2].split(' '),max:1000});
  if(p)return go(p);
  let f;try{f=(await FX.list({path:parent(b)})).files.find(x=>x.name==b.split('/').pop())}catch(e){}
@@ -1290,43 +1288,11 @@ $('apg').onclick=async e=>{const d=e.target.closest('.ap');if(!d)return;const p=
   ['Back up APK',async()=>{toast('Backing up…');try{const r=await FX.appExport({pkg:p,dir:join(st.roots[0].path,'Download/AppBackups')});toast('Saved '+r.path.split('/').pop())}catch(x){toast('Backup failed')}}]]);f&&f()};
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
- if(!$('CL').hidden)$('CL').hidden=true;else if(!$('WF').hidden)wfClose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
+ if(!$('WF').hidden)wfClose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme!='dark');
 
-// storage cleanup
-let clFiles=[],clDups=null,clTab=0,clRun=0;const clSel=new Set(),CLT=['Large files','Duplicates','Old downloads','APKs'];
-async function clScan(run){const out=[],skip=[TR(),VAULT,ZTMP()],q=st.roots.map(r=>r.path);let n=0;
- while(q.length){if(run!=clRun)return null;const d=q.shift();let r;try{r=await FX.list({path:d})}catch(e){continue}
-  for(const f of r.files){const path=join(d,f.name);if(f.name.startsWith('.')||skip.includes(path)||/\/Android$/.test(path))continue;f.dir?q.push(path):out.push({...f,path})}
-  if(++n%25==0)$('clb').textContent='Scanning… '+out.length+' files'}
- return out}
-const clHash=async p=>{const r=await fetch(url(p));if(!r.ok)throw 0;const h=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());return[...new Uint8Array(h)].join()};
-async function clFindDups(run){const by={};clFiles.forEach(f=>f.size>0&&f.size<=1e8&&(by[f.size]=by[f.size]||[]).push(f));
- const cand=Object.values(by).filter(g=>g.length>1),groups=[];let n=0;const total=cand.reduce((a,g)=>a+g.length,0);
- for(const g of cand){const h={};for(const f of g){if(run!=clRun)return null;$('clb').textContent=`Comparing ${++n} of ${total}…`;try{const k=await clHash(f.path);(h[k]=h[k]||[]).push(f)}catch(e){}}
-  for(const x of Object.values(h))if(x.length>1)groups.push(x.sort((a,b)=>a.mtime-b.mtime))}
- return groups.sort((a,b)=>b[0].size*(b.length-1)-a[0].size*(a.length-1))}
-async function clOpen(){$('CL').hidden=false;clSel.clear();clDups=null;clTab=0;const run=++clRun;clDraw(true);const f=await clScan(run);if(!f)return;clFiles=f;clDraw()}
-const clRow=f=>`<label><input type="checkbox" data-p="${esc(f.path)}"${clSel.has(f.path)?' checked':''}><div>${esc(f.path.split('/').pop())}<small>${sz(f.size)} · ${new Date(f.mtime).toLocaleDateString()} · ${esc(parent(f.path))}</small></div></label>`;
-function clFoot(){const n=clSel.size,b=clFiles.filter(f=>clSel.has(f.path)).reduce((a,f)=>a+f.size,0);$('cld').disabled=!n;$('cld').textContent=n?`Move ${n} to bin (${sz(b)})`:'Move to bin'}
-async function clDraw(scanning){$('clt').innerHTML=CLT.map((t,i)=>`<button data-i="${i}" class="${i==clTab?'on':''}">${t}</button>`).join('');clFoot();const b=$('clb');
- if(scanning)return b.textContent='Scanning…';
- if(clTab==1){if(!clDups){const run=++clRun,g=await clFindDups(run);if(!g)return;clDups=g;if(clTab!=1)return}
-  b.innerHTML='<p><small>Identical files up to 100 MB. One copy of each must stay.</small></p>'+(clDups.length?clDups.slice(0,100).map(g=>`<h4>${g.length} copies · ${sz(g[0].size)} each</h4>`+g.map(clRow).join('')).join(''):'<p>No duplicates found</p>');return}
- const old=Date.now()-90*864e5,dl=join(st.roots[0].path,'Download')+'/';
- const a=clFiles.filter(f=>clTab==0?f.size>=5e7:clTab==2?f.path.startsWith(dl)&&f.mtime<old:ext(f.name)=='apk').sort((x,y)=>y.size-x.size).slice(0,300);
- b.innerHTML=`<p><small>${['Files of 50 MB or more','Downloads older than 90 days','Installer files'][clTab==0?0:clTab-1]}</small></p>`+(a.length?a.map(clRow).join(''):'<p>Nothing found</p>')}
-$('clt').onclick=e=>{const b=e.target.closest('button');if(!b||!clFiles.length)return;clRun++;clTab=+b.dataset.i;clSel.clear();clDraw()};
-$('clb').onchange=e=>{const p=e.target.dataset.p;e.target.checked?clSel.add(p):clSel.delete(p);
- if(clTab==1&&clDups.some(g=>g.every(f=>clSel.has(f.path)))){clSel.delete(p);e.target.checked=false;toast('Keep at least one copy')}clFoot()};
-$('clx').onclick=()=>{clRun++;$('CL').hidden=true};
-$('cld').onclick=async()=>{const P=[...clSel];if(!confirm('Move '+P.length+' file(s) to the recycle bin?'))return;$('cld').disabled=true;const m=tmap();await FX.mkdir({path:TR()});let bad=0;const done=new Set();
- for(const p of P){const t=join(TR(),Date.now()+'_'+p.split('/').pop());let ok=false;try{ok=(await FX.move({from:p,to:t})).ok}catch(e){}if(ok){m[t]=p;done.add(p);localStorage.fx_trash=JSON.stringify(m)}else bad++}
- tdrop([...done]);clFiles=clFiles.filter(f=>!done.has(f.path));if(clDups)clDups=clDups.map(g=>g.filter(f=>!done.has(f.path))).filter(g=>g.length>1);clSel.clear();clDraw();
- toast(bad?bad+' file(s) could not be moved':'Moved. Empty the bin to free space.')};
-$('cle').onclick=()=>empty();
 // Wi-Fi transfer (needs the native WifiTransfer plugin)
 const WFP=()=>(C.Plugins||{}).WifiTransfer;
 async function wfOpen(){$('WF').hidden=false;const b=$('wfb');
