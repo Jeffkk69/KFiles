@@ -1,0 +1,179 @@
+package APP_PACKAGE;
+
+import android.graphics.Bitmap;
+import android.media.MediaMetadataRetriever;
+import android.media.MediaScannerConnection;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.WindowManager;
+import androidx.media3.common.Effect;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.effect.Crop;
+import androidx.media3.effect.ScaleAndRotateTransformation;
+import androidx.media3.transformer.*;
+import com.getcapacitor.*;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Video editing. Always writes new files next to the original. All state is touched on the main thread. */
+@androidx.annotation.OptIn(markerClass = UnstableApi.class)
+@CapacitorPlugin(name = "VideoEdit")
+public class VideoEditPlugin extends Plugin {
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Transformer running;
+    private PluginCall call;
+    private File current;
+    private final List<File> made = new ArrayList<>();
+
+    @PluginMethod(returnType = PluginMethod.RETURN_PROMISE)
+    public void export(PluginCall c) {
+        main.post(() -> {
+            if (call != null) { c.reject("Already saving a video"); return; }
+            call = c;
+            made.clear();
+            keepAwake(true);
+            next(0);
+        });
+    }
+
+    private void next(int index) {
+        try {
+            File src = new File(call.getString("path"));
+            JSONArray parts = call.getData().getJSONArray("parts");
+            if (index >= parts.length()) { finish(null); return; }
+
+            List<Effect> video = new ArrayList<>();
+            JSONObject crop = call.getData().optJSONObject("crop");
+            if (crop != null) {
+                float x = (float) crop.getDouble("x"), y = (float) crop.getDouble("y");
+                float w = (float) crop.getDouble("w"), h = (float) crop.getDouble("h");
+                video.add(new Crop(2 * x - 1, Math.min(1f, 2 * (x + w) - 1), Math.max(-1f, 1 - 2 * (y + h)), 1 - 2 * y));
+            }
+            int rotate = call.getInt("rotate", 0);   // degrees clockwise
+            if (rotate != 0) video.add(new ScaleAndRotateTransformation.Builder().setRotationDegrees(360 - rotate).build());
+
+            List<EditedMediaItem> items = new ArrayList<>();
+            JSONArray segments = parts.getJSONObject(index).getJSONArray("segments");
+            for (int i = 0; i < segments.length(); i++) {
+                JSONObject s = segments.getJSONObject(i);
+                MediaItem.ClippingConfiguration.Builder clip = new MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(s.getLong("from"));
+                if (s.getLong("to") >= 0) clip.setEndPositionMs(s.getLong("to"));
+                MediaItem item = new MediaItem.Builder().setUri(Uri.fromFile(src)).setClippingConfiguration(clip.build()).build();
+                items.add(new EditedMediaItem.Builder(item)
+                        .setRemoveAudio(call.getBoolean("mute", false))
+                        .setEffects(new Effects(new ArrayList<AudioProcessor>(), video))
+                        .build());
+            }
+
+            current = free(src, parts.length() > 1 ? "_part" + (index + 1) : "_edit", ".mp4");
+            running = new Transformer.Builder(getContext()).addListener(new Transformer.Listener() {
+                @Override
+                public void onCompleted(Composition composition, ExportResult result) {
+                    if (call == null) return;
+                    made.add(current);
+                    scan(current);
+                    next(index + 1);
+                }
+
+                @Override
+                public void onError(Composition composition, ExportResult result, ExportException error) {
+                    if (call == null) return;
+                    current.delete();
+                    finish("Could not save: " + error.getMessage());
+                }
+            }).build();
+            running.start(new Composition.Builder(new EditedMediaItemSequence(items)).build(), current.getAbsolutePath());
+        } catch (Exception e) {
+            if (current != null && !made.contains(current)) current.delete();
+            finish("Could not save: " + e.getMessage());
+        }
+    }
+
+    private void finish(String error) {
+        PluginCall c = call;
+        if (c == null) return;
+        call = null;
+        running = null;
+        current = null;
+        keepAwake(false);
+        if (error != null) { c.reject(error); return; }
+        JSArray names = new JSArray();
+        for (File f : made) names.put(f.getName());
+        JSObject o = new JSObject();
+        o.put("files", names);
+        c.resolve(o);
+    }
+
+    @PluginMethod
+    public void progress(PluginCall c) {
+        main.post(() -> {
+            JSObject o = new JSObject();
+            ProgressHolder h = new ProgressHolder();
+            if (running != null && running.getProgress(h) == Transformer.PROGRESS_STATE_AVAILABLE) o.put("percent", h.progress);
+            o.put("part", made.size() + 1);
+            c.resolve(o);
+        });
+    }
+
+    @PluginMethod
+    public void cancel(PluginCall c) {
+        main.post(() -> {
+            if (running != null) running.cancel();
+            if (current != null && !made.contains(current)) current.delete();
+            finish("Cancelled");
+            c.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void frame(PluginCall c) {
+        new Thread(() -> {
+            MediaMetadataRetriever m = new MediaMetadataRetriever();
+            try {
+                File src = new File(c.getString("path"));
+                m.setDataSource(src.getAbsolutePath());
+                Bitmap b = m.getFrameAtTime(c.getInt("at", 0) * 1000L, MediaMetadataRetriever.OPTION_CLOSEST);
+                if (b == null) { c.reject("No frame there"); return; }
+                File out = free(src, "_frame", ".jpg");
+                try (FileOutputStream o = new FileOutputStream(out)) { b.compress(Bitmap.CompressFormat.JPEG, 95, o); }
+                scan(out);
+                JSObject r = new JSObject();
+                r.put("file", out.getName());
+                c.resolve(r);
+            } catch (Exception e) {
+                c.reject("Could not grab the frame: " + e.getMessage());
+            } finally {
+                try { m.release(); } catch (Exception ignored) {}
+            }
+        }).start();
+    }
+
+    /** A new name beside the original that does not overwrite anything. */
+    private static File free(File src, String suffix, String ext) {
+        String n = src.getName();
+        int dot = n.lastIndexOf('.');
+        String base = (dot > 0 ? n.substring(0, dot) : n) + suffix;
+        File f = new File(src.getParentFile(), base + ext);
+        for (int i = 2; f.exists(); i++) f = new File(src.getParentFile(), base + "_" + i + ext);
+        return f;
+    }
+
+    private void scan(File f) {
+        if (!f.getPath().startsWith(getContext().getFilesDir().getPath()))
+            MediaScannerConnection.scanFile(getContext(), new String[]{f.getAbsolutePath()}, null, null);
+    }
+
+    private void keepAwake(boolean on) {
+        if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+}
