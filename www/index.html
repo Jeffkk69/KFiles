@@ -353,7 +353,8 @@ TXT=EX('txt md json xml csv log html htm js css ini yml yaml java kt py sh'),
 st={cwd:'',roots:[],items:[],sel:new Set(),view:localStorage.fx_view=='grid'?'grid':'list',sort:['name','date','size'].includes(localStorage.fx_sort)?localStorage.fx_sort:'name',clip:null,q:''};
 function mock(){return{access:async()=>({ok:true}),roots:async()=>({roots:[{path:'/demo',name:'Demo',free:5e9,total:1e10}]}),list:async()=>({files:[{name:'Movies',dir:true,mtime:Date.now()},{name:'a.mp4',size:3e6,mtime:Date.now()}]}),request:async()=>{},mkdir:async()=>({ok:1}),rename:async()=>({ok:1}),remove:async()=>({ok:1}),copy:async()=>({ok:1}),move:async()=>({ok:1})}}
 const ext=n=>(n.split('.').pop()||'').toLowerCase(),esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const url=p=>C.convertFileSrc?C.convertFileSrc('file://'+p.split('/').map(encodeURIComponent).join('/')):p;
+const url=p=>{const r=(st.roots||[]).find(r=>r.saf&&p.startsWith(r.path+'/'));return r?C.convertFileSrc(r.saf+'/document/'+encodeURIComponent(r.uuid+':'+p.slice(r.path.length+1))):fileUrl(p)};
+const fileUrl=p=>C.convertFileSrc?C.convertFileSrc('file://'+p.split('/').map(encodeURIComponent).join('/')):p;
 const sz=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
 const join=(a,b)=>a.replace(/\/$/,'')+'/'+b,parent=p=>p.replace(/\/[^/]*$/,'')||'/';
 const ZIPSVG=(()=>{let t='';for(let y=17;y<37;y+=4)t+=`<rect x="29" y="${y}" width="3" height="2"/><rect x="32" y="${y+2}" width="3" height="2"/>`;
@@ -454,7 +455,7 @@ async function goHome(){st.home=1;st.virt='';st.cwd=st.roots[0].path;st.items=[]
  render();$('list').scrollTop=0;try{st.roots=(await FX.roots()).roots;st.home&&render()}catch(e){}}
 function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}</span>${n}</div>`,b=favs();
  $('crumbs').innerHTML='<span>🏠 Home</span>';$('q').placeholder='Search all files';l.className='home';
- l.innerHTML='<h4>Storage</h4>'+st.roots.map(x=>{const used=x.total?Math.round(100-x.free/x.total*100):0;return`<div class="hm row" data-p="${esc(x.path)}">${pie(used/100)}<div><b>${x.name[0]=='I'?'📱':'💾'} ${esc(x.name)}</b><small><i class="k"></i>Used ${sz(x.total-x.free)} (${used}%)</small><small><i class="k f"></i>Free ${sz(x.free)} (${100-used}%)</small><small>Total ${sz(x.total)}</small></div></div>`}).join('')
+ l.innerHTML='<h4>Storage</h4>'+st.roots.map(x=>{const used=x.total?Math.round(100-x.free/x.total*100):0;return`<div class="hm row" data-p="${esc(x.path)}"${x.locked?' data-lock="1"':''}>${pie(used/100)}<div><b>${x.name[0]=='I'?'📱':'💾'} ${esc(x.name)}</b><small><i class="k"></i>Used ${sz(x.total-x.free)} (${used}%)</small><small><i class="k f"></i>Free ${sz(x.free)} (${100-used}%)</small><small>Total ${sz(x.total)}</small></div></div>`+(x.removable?`<div class="hm row" data-eject="1"><span>⏏️</span><div>Eject or format<small>${esc(x.name)}</small></div></div>`:'')}).join('')
  +'<h4>Folders</h4><div class="tiles">'+DIRS.map(([n,d,i])=>tile(`data-p="${esc(join(st.roots[0].path,d))}"`,i,n)).join('')+'</div>'
  +'<h4>Tools</h4><div class="tiles">'+tile('data-tool="wifi"','📶','Wi-Fi transfer')+'</div>'
  +'<h4>Categories</h4><div class="tiles">'+CATS.map((c,i)=>tile(`data-c="${i}"`,c[1],c[0])).join('')+tile('data-app="1"','🤖','Apps')+'</div>'
@@ -462,6 +463,8 @@ function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}
  l._a=[];thumbs([]);bar()}
 async function homeTap(h){const{p,c,b}=h.dataset;if(h.dataset.app)return openApps();
  if(h.dataset.tool)return wfOpen();
+ if(h.dataset.eject)return FX.storageSettings();
+ if(h.dataset.lock){toast('Tap “Use this folder” to allow the drive');const r=await FX.usbGrant({path:p});if(r.ok){st.roots=(await FX.roots()).roots;render();go(p)}return}
  if(c)return find(CATS[c][0],{exts:CATS[c][2].split(' '),max:1000});
  if(p)return go(p);
  let f;try{f=(await FX.list({path:parent(b)})).files.find(x=>x.name==b.split('/').pop())}catch(e){}
