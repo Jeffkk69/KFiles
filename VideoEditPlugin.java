@@ -8,6 +8,7 @@ import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.WindowManager;
 import androidx.media3.common.Effect;
 import androidx.media3.common.MediaItem;
@@ -269,6 +270,37 @@ public class VideoEditPlugin extends Plugin {
         } catch (Exception e) {
             c.reject("Could not change the volume: " + e.getMessage());
         }
+    }
+
+    /** Screen brightness 0..1: this window's if it has been changed, else the system setting. */
+    @PluginMethod
+    public void getBrightness(PluginCall c) {
+        getActivity().runOnUiThread(() -> {
+            float b = getActivity().getWindow().getAttributes().screenBrightness;
+            if (b < 0) {
+                try { b = Settings.System.getInt(getContext().getContentResolver(), Settings.System.SCREEN_BRIGHTNESS) / 255f; }
+                catch (Exception e) { b = 0.5f; }
+            }
+            JSObject o = new JSObject();
+            o.put("level", Math.max(0.01f, Math.min(1f, b)));
+            c.resolve(o);
+        });
+    }
+
+    /** level 0..1 sets this app's screen brightness; a negative level goes back to the system setting. No permission needed. */
+    @PluginMethod
+    public void setBrightness(PluginCall c) {
+        double f = c.getDouble("level", -1.0);
+        getActivity().runOnUiThread(() -> {
+            try {
+                WindowManager.LayoutParams lp = getActivity().getWindow().getAttributes();
+                lp.screenBrightness = f < 0 ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : (float) Math.max(0.01, Math.min(1.0, f));
+                getActivity().getWindow().setAttributes(lp);
+                c.resolve();
+            } catch (Exception e) {
+                c.reject("Could not change the brightness: " + e.getMessage());
+            }
+        });
     }
 
     /** A new name beside the original that does not overwrite anything. */
