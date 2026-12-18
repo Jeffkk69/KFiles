@@ -324,7 +324,8 @@ body.barup #hd{padding-bottom:4px}
 .tool[hidden]{display:none}.tool header{display:flex;gap:8px;align-items:center;padding:8px 10px}
 .tool button{background:var(--s2);color:var(--t);border:0;border-radius:10px;padding:10px 12px}
 #wfb{flex:1;overflow-y:auto;padding:0 12px 12px}
-#VJ{z-index:12}#VJ[hidden],#VJ [hidden]{display:none!important}#VJ #jsave{background:var(--a);color:#06201d}#VJ #jsave:disabled{opacity:.4}
+#VJ{z-index:13}#VG{z-index:14}#VG[hidden]{display:none}#VG #gdone{background:var(--a);color:#06201d}#VG #gdone:disabled{opacity:.4}
+#gg{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;align-content:start}.gi{position:relative;aspect-ratio:1;background:#000;border-radius:6px;overflow:hidden}.gi video{width:100%;height:100%;object-fit:cover;display:block}.gi small{position:absolute;left:5px;bottom:3px;color:#fff;text-shadow:0 0 3px #000;font-size:11px}.gi.on{outline:3px solid var(--a);outline-offset:-3px}.gi.on:after{content:attr(data-n);position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:var(--a);color:#06201d;text-align:center;line-height:22px;font-weight:700;font-size:13px}#VJ[hidden],#VJ [hidden]{display:none!important}#VJ #jsave{background:var(--a);color:#06201d}#VJ #jsave:disabled{opacity:.4}
 #jl{flex:1;overflow-y:auto;padding:4px 12px}.jr{display:flex;gap:8px;align-items:center;background:var(--s);border-radius:12px;padding:8px;margin-bottom:8px}
 .jr video{width:72px;height:48px;object-fit:cover;border-radius:8px;background:#000;flex:none}.jr>div{flex:1;min-width:0}.jr b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.jr small{color:var(--m)}
 .jr button{padding:8px 10px}.jr button:disabled{opacity:.3}#jinfo{padding:8px 14px;color:var(--m);text-align:center}
@@ -360,9 +361,10 @@ body.barup #hd{padding-bottom:4px}
 <button id="sc"><i>📷</i><small>Scan</small></button><button id="vw"><i>▦</i><small>View</small></button><button id="so"><i>⇅</i><small>Sort</small></button><button id="mo"><i>⋮</i><small>More</small></button></div></header>
 <div id="perm" hidden><div style="font-size:60px">📁</div><div><b>Allow access to all files</b><br><span style="color:var(--m)">Turn on “Allow access to manage all files” for this app, then come back.</span></div><button id="grant">Open settings</button></div>
 <div id="list"></div>
+<div id="VG" class="tool" hidden><header><button id="gx">✕</button><b style="flex:1">Choose videos to join</b><button id="gdone" disabled>Add</button></header><div id="gg"></div></div>
 <div id="VJ" class="tool" hidden><header><button id="jx">✕</button><b style="flex:1">Join videos</b><button id="jsave">Join</button></header><div id="jinfo"></div><div id="jl"></div>
 <div id="jbusy" hidden><b id="jmsg">Joining…</b><progress id="jprog" max="100"></progress><button id="jstop">Cancel</button></div></div>
-<div id="VX" hidden><header><button id="xx">✕</button><b>Edit video</b><button id="xsave">Save</button></header>
+<div id="VX" hidden><header><button id="xx">✕</button><b>Edit video</b><button id="xjoin">＋ Join</button><button id="xsave">Save</button></header>
 <div id="xstage"><div id="xwrap"><video id="xv" playsinline preload="auto"></video><div id="xbox" hidden><i data-h="tl"></i><i data-h="br"></i></div></div></div>
 <div id="xpanel"><div class="xr"><button id="xplay">▶</button><button id="xprev">⏮ Preview</button><span id="xtime"></span><small id="xinfo"></small></div>
 <div id="xfs"><div id="xsc"><div id="xin"><div id="xtiles"></div><div id="xcuts"></div><div id="xmk"></div><div id="xph"><b></b></div></div></div></div>
@@ -1331,7 +1333,7 @@ $('apg').onclick=async e=>{const d=e.target.closest('.ap');if(!d)return;const p=
   ['Back up APK',async()=>{toast('Backing up…');try{const r=await FX.appExport({pkg:p,dir:join(st.roots[0].path,'Download/AppBackups')});toast('Saved '+r.path.split('/').pop())}catch(x){toast('Backup failed')}}]]);f&&f()};
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
- if(!$('VJ').hidden)jclose();else if(!$('VX').hidden)xclose();else if(!$('WF').hidden)wfClose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
+ if(!$('VG').hidden)gclose();else if(!$('VJ').hidden)jclose();else if(!$('VX').hidden)xclose();else if(!$('WF').hidden)wfClose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme!='dark');
@@ -1365,6 +1367,22 @@ $('jsave').onclick=async()=>{if(!J||J.busy||J.items.length<2)return;const j=J;j.
  const t=setInterval(async()=>{try{const r=await VE().progress();if(r.percent!=null)$('jprog').value=r.percent}catch(e){}},500);
  try{const r=await VE().join({paths:j.items.map(x=>x.path)});toast('Saved '+r.files.join(', ')+(r.muted?' (no sound: one clip had none)':''));rf();clearInterval(t);j.busy=false;jclose();return}catch(e){toast((e&&e.message)||'Could not join')}
  clearInterval(t);j.busy=false;$('jbusy').hidden=true};
+// gallery picker for joining: opened from the editor's Join button
+let GP=null;
+async function joinPick(){if(!VE())return toast('Rebuild the APK to use the video editor');if(!X||X.busy)return;XV.pause();toast('Finding videos…');
+ let L=[];try{L=(await FX.search({path:st.roots[0].path,exts:[...VID],max:300})).files}catch(e){}
+ L=L.filter(f=>!f.dir&&f.path!=X.f.path&&!f.path.startsWith(VAULT)).sort((a,b)=>b.mtime-a.mtime);if(!L.length)return toast('No other videos found');
+ const g=$('gg');g.textContent='';GP={sel:[],io:new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;GP.io.unobserve(e.target);const t=e.target,v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';
+  v.onloadedmetadata=()=>{const sm=document.createElement('small');sm.textContent=jfmt(Math.round(v.duration*1000));t.append(sm)};v.src=url(t.dataset.p)+'#t=0.3';t.prepend(v)}),{root:g,rootMargin:'300px'})};
+ L.forEach(f=>{const d=document.createElement('div');d.className='gi';d.dataset.p=f.path;g.append(d);GP.io.observe(d)});
+ gui();$('VG').hidden=false;g.scrollTop=0}
+function gui(){if(!GP)return;document.querySelectorAll('#gg .gi').forEach(d=>{const i=GP.sel.indexOf(d.dataset.p);d.classList.toggle('on',i>=0);i>=0?d.dataset.n=i+2:d.removeAttribute('data-n')});
+ $('gdone').disabled=!GP.sel.length;$('gdone').textContent=GP.sel.length?'Add ('+GP.sel.length+')':'Add'}
+$('gg').onclick=e=>{const d=e.target.closest('.gi');if(!d||!GP)return;const p=d.dataset.p,i=GP.sel.indexOf(p);i>=0?GP.sel.splice(i,1):GP.sel.push(p);gui()};
+function gclose(){if(GP){GP.io.disconnect();GP=null}$('gg').textContent='';$('VG').hidden=true}
+$('gx').onclick=gclose;
+$('gdone').onclick=()=>{if(!GP||!GP.sel.length||!X)return;const P=[X.f.path,...GP.sel];gclose();joinV(P)};
+$('xjoin').onclick=joinPick;
 // video editor (needs the native VideoEdit plugin)
 const VE=()=>(C.Plugins||{}).VideoEdit,XV=$('xv');let X=null;
 const xfmt=ms=>Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(1).padStart(4,'0');
