@@ -353,6 +353,35 @@ body.barup #hd{padding-bottom:4px}
 #xdel:disabled{opacity:.4}#xinfo{flex:1;text-align:right}
 #xbusy{position:absolute;inset:0;background:#000d;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:3}
 #v.video #vt{right:calc(196px + env(safe-area-inset-right))!important}
+#VX{background:#0d0f12}
+#VX header{background:transparent;padding:10px 12px 6px;gap:10px}
+#VX .ic{width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1b1f25;flex:none}
+#VX .xt{flex:1;min-width:0}#VX .xt b{display:block;font-size:16px;font-weight:500}#VX .xt small{display:block;color:#8b94a0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+#xsave{border-radius:999px!important;padding:10px 20px!important;font-weight:500}
+#xv{border-radius:14px}
+#xgrab{position:absolute;right:14px;bottom:8px;z-index:2;width:38px;height:38px;background:#000a!important}
+#xpanel{max-height:60%;padding-bottom:2px}
+#xtr{padding:6px 12px 2px;gap:10px}
+#xplay{width:52px;height:52px;border-radius:50%!important;padding:0!important;display:flex;align-items:center;justify-content:center;background:#3fb8a8!important;color:#06201d!important;flex:none}
+#xtime{flex:1;min-width:0;text-align:center;font:14px ui-monospace,Menlo,monospace}#xtime em{font-style:normal;color:#6f7884}
+#xinfo{flex:none;min-width:0!important;background:#1b1f25;border-radius:999px;padding:6px 11px;font-size:12px;color:#aeb6c0;text-align:center}#xinfo:empty{display:none}
+#xfs{margin:8px 12px 4px;background:#14171c;border-radius:16px;padding:8px 0 2px}
+#xtlh{display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 14px;color:#8b94a0;font-size:12px}
+#xtlh span:last-child{display:flex;gap:6px;min-width:0}#xtlh .ic{width:32px;height:32px}
+#xsc{padding:22px 26px 8px}
+#xin{height:58px;background:transparent;border-radius:10px}
+#xin:before,#xin:after{display:none}
+#xtiles{top:0;bottom:0;border-radius:10px;overflow:hidden}
+.xc{background:rgba(229,100,110,.55);border-radius:3px}
+.xc i{width:14px;top:-3px;bottom:-3px;border-radius:7px}.xc i[data-e=a]{left:-14px}.xc i[data-e=b]{right:-14px}.xc i:after{left:4px;right:4px}
+.xctx{padding:6px 12px 0}.xctx .xb{display:flex;gap:8px}
+.xctx .xb button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 6px;border-radius:12px}
+.xctx small{display:block;text-align:center;color:#8b94a0;font-size:12px;margin-top:8px;min-height:16px}
+#xaddcut,#xadd{background:#3fb8a8!important;color:#06201d!important;font-weight:500}
+#xshape{padding:10px 12px 4px;gap:8px}#xshape button{flex:none;padding:12px 20px;border-radius:12px}
+#xmodes{display:flex;justify-content:space-around;padding:6px 6px 4px;border-top:1px solid #1b1f25;margin-top:6px}
+#VX #xmodes button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#aeb6c0;padding:6px 10px;border-radius:12px}
+#VX #xmodes button.on{background:transparent!important;color:#3fb8a8!important}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -362,16 +391,15 @@ body.barup #hd{padding-bottom:4px}
 <div id="list"></div>
 <div id="VJ" class="tool" hidden><header><button id="jx">✕</button><b style="flex:1">Join videos</b><button id="jsave">Join</button></header><div id="jinfo"></div><div id="jl"></div>
 <div id="jbusy" hidden><b id="jmsg">Joining…</b><progress id="jprog" max="100"></progress><button id="jstop">Cancel</button></div></div>
-<div id="VX" hidden><header><button id="xx">✕</button><b>Edit video</b><button id="xjoin">＋ Join</button><button id="xsave">Save</button></header>
-<div id="xstage"><div id="xwrap"><video id="xv" playsinline preload="auto"></video><div id="xbox" hidden><i data-h="tl"></i><i data-h="br"></i></div></div></div>
-<div id="xpanel"><div class="xr"><button id="xplay">▶</button><button id="xprev">⏮ Preview</button><span id="xtime"></span><small id="xinfo"></small></div>
-<div id="xfs"><div id="xsc"><div id="xin"><div id="xtiles"></div><div id="xcuts"></div><div id="xmk"></div><div id="xph"><b></b></div></div></div></div>
-<div class="xr" id="xmodes"><button data-m="cut">Cut out</button><button data-m="split">Split</button><button id="xzo">🔍−</button><button id="xzi">🔍＋</button></div>
-<div id="xcutbar" class="xr"><button id="xaddcut">✂ Cut here</button><button id="xdel">Delete cut</button><button id="xclrcut">Clear</button><small id="xcs"></small></div>
-<div id="xsp" class="xr"><button id="xadd">Split here</button><button id="xclr">Clear</button><small id="xpts"></small></div>
-<div class="xr" id="xshape"><small>Crop</small><button data-s="0">Off</button><button data-s="f">Free</button><button data-s="1">1:1</button><button data-s="0.5625">9:16</button><button data-s="1.7778">16:9</button><button data-s="0.8">4:5</button></div>
-<div class="xr"><button id="xrot">⟳ Rotate</button><button id="xmute">🔊 Sound on</button><button id="xgrab">📷 Grab frame</button></div></div>
-<div id="xbusy" hidden><b id="xmsg"></b><progress id="xprog" max="100"></progress><button id="xstop">Cancel</button></div></div>
+<div id="VX" hidden><header><button id="xx" class="ic" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><div class="xt"><b>Edit video</b><small id="xname"></small></div><button id="xjoin" class="ic" aria-label="Join videos"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg></button><button id="xsave">Save</button></header>
+ <div id="xstage"><div id="xwrap"><video id="xv" playsinline preload="auto"></video><div id="xbox" hidden><i data-h="tl"></i><i data-h="br"></i></div></div><button id="xgrab" class="ic" aria-label="Grab frame"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></button></div>
+ <div id="xpanel"><div class="xr" id="xtr"><button id="xplay" aria-label="Play"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><button id="xprev" class="ic" aria-label="Preview from start"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button><span id="xtime"></span><small id="xinfo"></small></div>
+ <div id="xfs"><div id="xtlh"><span class="xhint">Tap or drag the frames</span><span><button id="xzo" class="ic" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7z"/></svg></button><button id="xzi" class="ic" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm2.5-4h-2v2H9v-2H7V9h2V7h1v2h2v1z"/></svg></button></span></div><div id="xsc"><div id="xin"><div id="xtiles"></div><div id="xcuts"></div><div id="xmk"></div><div id="xph"><b></b></div></div></div></div>
+ <div id="xcutbar" class="xctx"><div class="xb"><button id="xaddcut"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z"/></svg>Cut here</button><button id="xdel"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>Delete</button><button id="xclrcut">Clear</button></div><small id="xcs"></small></div>
+ <div id="xsp" class="xctx"><div class="xb"><button id="xadd"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 15h8v-2H3v2zm0 4h8v-2H3v2zm0-8h8V9H3v2zm0-6v2h8V5H3zm10 0v14h8V5h-8z"/></svg>Split here</button><button id="xclr">Clear</button></div><small id="xpts"></small></div>
+ <div class="xr" id="xshape"><button data-s="0">Off</button><button data-s="f">Free</button><button data-s="1">1:1</button><button data-s="0.5625">9:16</button><button data-s="1.7778">16:9</button><button data-s="0.8">4:5</button></div></div>
+ <div id="xmodes"><button data-t="cut"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z"/></svg>Cut</button><button data-t="split"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 15h8v-2H3v2zm0 4h8v-2H3v2zm0-8h8V9H3v2zm0-6v2h8V5H3zm10 0v14h8V5h-8z"/></svg>Split</button><button data-t="crop"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z"/></svg>Crop</button><button id="xrot"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.55 5.55L11 1v3.07C7.06 4.56 4 7.92 4 12s3.05 7.44 7 7.93v-2.02c-2.84-.48-5-2.94-5-5.91s2.16-5.43 5-5.91V10l4.55-4.45zM19.93 11c-.17-1.39-.72-2.73-1.62-3.89l-1.42 1.42c.54.75.88 1.6 1.02 2.47h2.02zM13 17.9v2.02c1.39-.17 2.74-.71 3.9-1.61l-1.44-1.44c-.75.54-1.59.89-2.46 1.03zm3.89-2.42l1.42 1.41c.9-1.16 1.45-2.5 1.62-3.89h-2.02c-.14.87-.48 1.72-1.02 2.48z"/></svg>Rotate</button><button id="xmute"></button></div>
+ <div id="xbusy" hidden><b id="xmsg"></b><progress id="xprog" max="100"></progress><button id="xstop">Cancel</button></div></div>
 <div id="bar" hidden></div>
 <div id="v" hidden><header><div id="vt"></div>
 <div id="vm" hidden></div><div id="hud" hidden></div><button id="lk" class="vo" aria-label="Lock controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM12 17c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"/></svg></button>
@@ -1396,15 +1424,16 @@ function joinDone(){const P=[PICK.base,...[...st.sel].filter(x=>x!=PICK.base)];i
 $('xjoin').onclick=joinStart;
 // video editor (needs the native VideoEdit plugin)
 const VE=()=>(C.Plugins||{}).VideoEdit,XV=$('xv');let X=null;
+const XI={play:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>',vol:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>Sound',mute:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>Muted'};
 const xfmt=ms=>Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(1).padStart(4,'0');
 $('vcut').onclick=()=>{if(!VE())return toast('Rebuild the APK to use the video editor');const f=cur,u=url(f.path);closeV();
- X={f,d:0,mode:'cut',cuts:[],sel:-1,zoom:1,pts:[],shape:'0',box:{x:0,y:0,w:1,h:1},rot:0,mute:false,busy:false};XV.muted=false;XV.src=u;$('VX').hidden=false;$('xbusy').hidden=true;xui()};
+ X={f,d:0,mode:'cut',cuts:[],sel:-1,zoom:1,pts:[],shape:'0',box:{x:0,y:0,w:1,h:1},rot:0,mute:false,busy:false};XV.muted=false;XV.src=u;$('VX').hidden=false;$('xbusy').hidden=true;$('xname').textContent=f.name||f.path.split('/').pop();xui()};
 XV.onloadedmetadata=()=>{if(!X)return;X.d=Math.round(XV.duration*1000)||0;xlayout();xstrip();xui()};
 XV.onerror=()=>{if(X)toast('This video format cannot be previewed or edited')};
 XV.ontimeupdate=()=>{if(X&&X.d&&!XV.seeking&&xsk==null)xhead()};
 let xraf=0;
-XV.onplay=()=>{$('xplay').textContent='❚❚';if(!xraf)xraf=requestAnimationFrame(xtick)};
-XV.onpause=()=>$('xplay').textContent='▶';
+XV.onplay=()=>{$('xplay').innerHTML=XI.pause;if(!xraf)xraf=requestAnimationFrame(xtick)};
+XV.onpause=()=>$('xplay').innerHTML=XI.play;
 // while playing, jump over the cut sections so playback = the saved result
 function xtick(){xraf=0;if(!X||!X.d)return;const t=XV.currentTime*1000;
  if(!XV.paused&&X.mode=='cut'&&!XV.seeking&&xsk==null){const k=X.cuts.find(k=>t>=k.a&&t<k.b-20);if(k){if(k.b>=X.d-50){XV.pause();xseek(k.a)}else xseek(k.b)}}
@@ -1420,7 +1449,7 @@ let xsk=null;
 const xseek=t=>{xhead(t);xsk=t;if(!XV.seeking)xgo()};
 function xgo(){if(xsk==null)return;const t=xsk;xsk=null;XV.currentTime=t/1000}
 XV.onseeked=()=>{if(xsk!=null)xgo();else if(X&&X.d)xhead()};
-function xhead(t){if(t==null)t=XV.currentTime*1000;$('xph').style.left=(X.d?t/X.d*100:0)+'%';$('xtime').textContent=xfmt(t)}
+function xhead(t){if(t==null)t=XV.currentTime*1000;$('xph').style.left=(X.d?t/X.d*100:0)+'%';$('xtime').innerHTML=xfmt(t)+' <em>/ '+xfmt(X.d)+'</em>'}
 function xfollow(){const s=$('xsc'),x=XV.currentTime/(XV.duration||1)*$('xin').offsetWidth+20;if(x<s.scrollLeft+10||x>s.scrollLeft+s.clientWidth-30)s.scrollLeft=x-s.clientWidth/2}
 // ---- film strip ----
 function xsize(){if(!X||!X.d)return;$('xsc').classList.toggle('z',X.zoom>1);const cw=$('xsc').clientWidth-40;$('xin').style.width=Math.max(cw,Math.min(6000,Math.round(cw*X.zoom)))+'px'}
@@ -1435,7 +1464,7 @@ function xdraw(){if(!X||!X.d)return;const p=t=>t/X.d*100+'%',c=$('xcuts');c.text
  X.cuts.forEach((k,i)=>{const e=document.createElement('div');e.className='xc'+(i==X.sel?' sel':'');e.dataset.i=i;e.style.left=p(k.a);e.style.width=p(k.b-k.a);e.innerHTML='<i data-e="a"></i><i data-e="b"></i>';c.append(e)});
  $('xmk').innerHTML=X.mode=='split'?X.pts.map(t=>`<div class="xm" style="left:${p(t)}"></div>`).join(''):'';xhead()}
 function xinfo(){if(!X)return;const cut=X.cuts.reduce((s,k)=>s+k.b-k.a,0),k=X.cuts[X.sel];
- $('xinfo').textContent=X.mode=='cut'&&X.cuts.length?'Result '+xfmt(X.d-cut)+' of '+xfmt(X.d):xfmt(X.d);
+ $('xinfo').textContent=X.mode=='cut'&&X.cuts.length?'Result '+xfmt(X.d-cut):'';
  $('xcs').textContent=k?xfmt(k.a)+' – '+xfmt(k.b):X.cuts.length?X.cuts.length+(X.cuts.length>1?' cuts':' cut'):'Move the line, then tap Cut here';
  $('xdel').disabled=!k}
 $('xin').onclick=e=>{if(e.target.dataset.e||window.xnoclick)return;const r=$('xin').getBoundingClientRect(),t=Math.max(0,Math.min(X.d,(e.clientX-r.left)/r.width*X.d)),c=X.mode=='cut'&&e.target.closest('.xc'),i=c?+c.dataset.i:-1;
@@ -1467,16 +1496,16 @@ $('xclrcut').onclick=()=>{X.cuts=[];X.sel=-1;xdraw();xinfo()};
 const xzoom=f=>{X.zoom=Math.max(1,Math.min(8,X.zoom*f));xsize();const s=$('xsc');s.scrollLeft=XV.currentTime/(XV.duration||1)*$('xin').offsetWidth-s.clientWidth/2+20};
 $('xzi').onclick=()=>xzoom(1.6);$('xzo').onclick=()=>xzoom(1/1.6);
 new ResizeObserver(()=>X&&X.d&&xsize()).observe($('xsc'));
-function xui(){if(!X)return;const sp=X.mode=='split';$('xcutbar').hidden=sp;$('xsp').hidden=!sp;$('xcuts').hidden=sp;xinfo();
+function xui(){if(!X)return;const sp=X.mode=='split',tab=X.tab||X.mode;$('xcutbar').hidden=tab!='cut';$('xsp').hidden=tab!='split';$('xshape').hidden=tab!='crop';$('xcuts').hidden=sp;xinfo();
  $('xpts').textContent=X.pts.length?X.pts.map(xfmt).join(', ')+' → '+(X.pts.length+1)+' clips':'Move to a point, then tap Split here';
- document.querySelectorAll('#xmodes button').forEach(b=>b.classList.toggle('on',b.dataset.m==X.mode));
+ document.querySelectorAll('#xmodes button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
  document.querySelectorAll('#xshape button').forEach(b=>b.classList.toggle('on',b.dataset.s==X.shape));
- $('xmute').textContent=X.mute?'🔇 Muted':'🔊 Sound on';const k=$('xbox'),c=X.box;k.hidden=X.shape=='0';
+ $('xmute').innerHTML=X.mute?XI.mute:XI.vol;$('xmute').classList.toggle('on',!!X.mute);const k=$('xbox'),c=X.box;k.hidden=X.shape=='0';
  Object.assign(k.style,{left:c.x*100+'%',top:c.y*100+'%',width:c.w*100+'%',height:c.h*100+'%'})}
 function xlayout(){if(!X||!XV.videoWidth)return;const s=$('xstage'),W=s.clientWidth-32,H=s.clientHeight-32,k=Math.min(W/XV.videoWidth,H/XV.videoHeight),w=XV.videoWidth*k,h=XV.videoHeight*k;
  X.k=X.rot%180?Math.min(W/h,H/w):1;X.w=w;X.h=h;Object.assign($('xwrap').style,{width:w+'px',height:h+'px',left:(s.clientWidth-w)/2+'px',top:(s.clientHeight-h)/2+'px',transform:`rotate(${X.rot}deg) scale(${X.k})`})}
 new ResizeObserver(xlayout).observe($('xstage'));
-$('xmodes').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.m){X.mode=b.dataset.m;xdraw();xui()}};
+$('xmodes').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.t){X.tab=b.dataset.t;if(X.tab!='crop')X.mode=X.tab;xdraw();xui()}};
 $('xshape').onclick=e=>{const b=e.target.closest('button');if(!b)return;X.shape=b.dataset.s;const r=+X.shape;
  if(X.shape=='0')X.box={x:0,y:0,w:1,h:1};else if(!r)X.box={x:.1,y:.1,w:.8,h:.8};
  else{const want=X.rot%180?1/r:r,v=XV.videoWidth/XV.videoHeight||1,w=Math.min(1,want/v),h=Math.min(1,v/want);X.box={x:(1-w)/2,y:(1-h)/2,w,h}}xui()};
