@@ -338,7 +338,7 @@ body.barup #hd{padding-bottom:4px}
 #xbox i[data-h=tl]{left:-15px;top:-15px}#xbox i[data-h=br]{right:-15px;bottom:-15px}
 #xpanel{overflow-x:hidden;max-height:55%;overflow-y:auto}.xr{overflow-x:auto}.xr input{flex:1;min-width:0}.xr span{font-size:12px;min-width:52px;text-align:right}.xr>small{min-width:34px}
 #xfs{padding:2px 0}#xsc{overflow-x:auto;overflow-y:hidden;padding:24px 20px 10px;-webkit-overflow-scrolling:touch}
-#xin{position:relative;height:72px;background:#0b0b0b;border-radius:4px;touch-action:pan-x}
+#xin{position:relative;height:72px;background:#0b0b0b;border-radius:4px;touch-action:none}#xsc.z #xin{touch-action:pan-x}
 #xin:before,#xin:after{content:"";position:absolute;left:0;right:0;height:8px;background:repeating-linear-gradient(90deg,transparent 0 4px,#d8d8d8 4px 9px,transparent 9px 14px) 0 50%/auto 4px no-repeat;pointer-events:none;z-index:1}
 #xin:before{top:0}#xin:after{bottom:0}
 #xtiles{position:absolute;left:0;right:0;top:8px;bottom:8px;display:flex;background:#222}#xtiles img{flex:1;min-width:0;height:100%;object-fit:cover;display:block;background:#2a2a2a;border-right:1px solid #000}
@@ -409,7 +409,7 @@ function render(){
  if(st.home)return home();
  const c=$('crumbs'),parts=st.cwd.split('/').filter(Boolean);let acc='';
  if(st.cwd.startsWith(VAULT))c.innerHTML=vcrumb();else c.innerHTML=st.virt?`<span>${esc(st.virt)}</span>`:parts.map(x=>{acc+='/'+x;return`<span data-p="${esc(acc)}"> ${esc(x)} ›</span>`}).join('');c.scrollLeft=1e5;
- let a=st.items.filter(f=>f.name.toLowerCase().includes(st.q.toLowerCase())&&(st.hid||st.virt||!f.name.startsWith('.')));
+ let a=st.items.filter(f=>f.name.toLowerCase().includes(st.q.toLowerCase())&&(st.hid||st.virt||(st.cwd||'').startsWith(VAULT)||!f.name.startsWith('.')));
  a.sort((x,y)=>y.dir-x.dir||(st.sort=='size'?y.size-x.size:st.sort=='date'?y.mtime-x.mtime:x.name.toLowerCase().localeCompare(y.name.toLowerCase())));
  const l=$('list');l.className=st.view=='grid'?'grid':'';
  l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}${!f.dir&&(IMG.has(ext(f.name))||VID.has(ext(f.name)))?' pv':''}" data-p="${esc(f.path)}"><div class="ic">${icon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${st.view=='list'?`<small>${st.virt&&!st.zip?esc(parent(f.path))+' · ':''}${new Date(f.mtime).toLocaleDateString()}${f.dir?'':' · '+sz(f.size)}</small>`:''}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
@@ -1401,21 +1401,29 @@ $('vcut').onclick=()=>{if(!VE())return toast('Rebuild the APK to use the video e
  X={f,d:0,mode:'cut',cuts:[],sel:-1,zoom:1,pts:[],shape:'0',box:{x:0,y:0,w:1,h:1},rot:0,mute:false,busy:false};XV.muted=false;XV.src=u;$('VX').hidden=false;$('xbusy').hidden=true;xui()};
 XV.onloadedmetadata=()=>{if(!X)return;X.d=Math.round(XV.duration*1000)||0;xlayout();xstrip();xui()};
 XV.onerror=()=>{if(X)toast('This video format cannot be previewed or edited')};
-XV.ontimeupdate=()=>{if(X&&X.d)xhead()};
+XV.ontimeupdate=()=>{if(X&&X.d&&!XV.seeking&&xsk==null)xhead()};
 let xraf=0;
 XV.onplay=()=>{$('xplay').textContent='❚❚';if(!xraf)xraf=requestAnimationFrame(xtick)};
 XV.onpause=()=>$('xplay').textContent='▶';
 // while playing, jump over the cut sections so playback = the saved result
 function xtick(){xraf=0;if(!X||!X.d)return;const t=XV.currentTime*1000;
- if(!XV.paused&&X.mode=='cut'){const k=X.cuts.find(k=>t>=k.a&&t<k.b-20);if(k){if(k.b>=X.d-50){XV.pause();xseek(k.a)}else xseek(k.b)}}
- xhead();xfollow();if(!XV.paused)xraf=requestAnimationFrame(xtick)}
-$('xplay').onclick=()=>XV.paused?XV.play():XV.pause();
-$('xprev').onclick=()=>{xseek(0);XV.play()};
-const xseek=t=>{XV.currentTime=t/1000;xhead(t)};
+ if(!XV.paused&&X.mode=='cut'&&!XV.seeking&&xsk==null){const k=X.cuts.find(k=>t>=k.a&&t<k.b-20);if(k){if(k.b>=X.d-50){XV.pause();xseek(k.a)}else xseek(k.b)}}
+ if(!XV.seeking&&xsk==null)xhead();xfollow();if(!XV.paused)xraf=requestAnimationFrame(xtick)}
+// start playback outside any cut so the preview never loops on a cut at the start/end
+function xplayOK(from){let t=from;if(X.mode=='cut')for(let n=0;n<8;n++){const k=X.cuts.find(k=>t>=k.a&&t<k.b-20);if(!k)break;t=k.b>=X.d-50?0:k.b}
+ if(X.mode=='cut'&&X.cuts.length&&X.cuts.some(k=>k.a<=100&&k.b>=X.d-100))return toast('Everything is cut');
+ if(t>=X.d-50)t=0;if(Math.abs(t-XV.currentTime*1000)>30)xseek(t);XV.play().catch(()=>{})}
+$('xplay').onclick=()=>XV.paused?xplayOK(XV.currentTime*1000):XV.pause();
+$('xprev').onclick=()=>xplayOK(0);
+// seeking: only one seek in flight, always finishing on the latest position (rapid seeks stall the player)
+let xsk=null;
+const xseek=t=>{xhead(t);xsk=t;if(!XV.seeking)xgo()};
+function xgo(){if(xsk==null)return;const t=xsk;xsk=null;XV.currentTime=t/1000}
+XV.onseeked=()=>{if(xsk!=null)xgo();else if(X&&X.d)xhead()};
 function xhead(t){if(t==null)t=XV.currentTime*1000;$('xph').style.left=(X.d?t/X.d*100:0)+'%';$('xtime').textContent=xfmt(t)}
 function xfollow(){const s=$('xsc'),x=XV.currentTime/(XV.duration||1)*$('xin').offsetWidth+20;if(x<s.scrollLeft+10||x>s.scrollLeft+s.clientWidth-30)s.scrollLeft=x-s.clientWidth/2}
 // ---- film strip ----
-function xsize(){if(!X||!X.d)return;const cw=$('xsc').clientWidth-40;$('xin').style.width=Math.max(cw,Math.min(6000,Math.round(cw*X.zoom)))+'px'}
+function xsize(){if(!X||!X.d)return;$('xsc').classList.toggle('z',X.zoom>1);const cw=$('xsc').clientWidth-40;$('xin').style.width=Math.max(cw,Math.min(6000,Math.round(cw*X.zoom)))+'px'}
 function xstrip(){const x=X;x.n=Math.min(48,Math.max(8,Math.ceil(x.d/4000)));const t=$('xtiles');t.textContent='';for(let i=0;i<x.n;i++)t.append(document.createElement('img'));xsize();xdraw();xthumbs(x)}
 async function xthumbs(x){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=XV.src;
  try{await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;setTimeout(no,8000)});
@@ -1430,8 +1438,13 @@ function xinfo(){if(!X)return;const cut=X.cuts.reduce((s,k)=>s+k.b-k.a,0),k=X.cu
  $('xinfo').textContent=X.mode=='cut'&&X.cuts.length?'Result '+xfmt(X.d-cut)+' of '+xfmt(X.d):xfmt(X.d);
  $('xcs').textContent=k?xfmt(k.a)+' – '+xfmt(k.b):X.cuts.length?X.cuts.length+(X.cuts.length>1?' cuts':' cut'):'Move the line, then tap Cut here';
  $('xdel').disabled=!k}
-$('xin').onclick=e=>{if(e.target.dataset.e)return;const r=$('xin').getBoundingClientRect(),t=Math.max(0,Math.min(X.d,(e.clientX-r.left)/r.width*X.d)),c=X.mode=='cut'&&e.target.closest('.xc'),i=c?+c.dataset.i:-1;
+$('xin').onclick=e=>{if(e.target.dataset.e||window.xnoclick)return;const r=$('xin').getBoundingClientRect(),t=Math.max(0,Math.min(X.d,(e.clientX-r.left)/r.width*X.d)),c=X.mode=='cut'&&e.target.closest('.xc'),i=c?+c.dataset.i:-1;
  xseek(t);if(i!=X.sel){X.sel=i;xdraw();xinfo()}};
+{let sd=null;const xt=e=>{const r=$('xin').getBoundingClientRect();return Math.max(0,Math.min(X.d,(e.clientX-r.left)/r.width*X.d))};
+$('xin').addEventListener('pointerdown',e=>{if(!X||!X.d||e.target.dataset.e||e.target.tagName=='B')return;sd={id:e.pointerId,x:e.clientX,on:0,was:!XV.paused}});
+$('xin').addEventListener('pointermove',e=>{if(!sd||e.pointerId!=sd.id)return;if(!sd.on){if(Math.abs(e.clientX-sd.x)<5||X.zoom>1)return;sd.on=1;XV.pause();try{$('xin').setPointerCapture(e.pointerId)}catch(_){}}xseek(xt(e))});
+const end=e=>{if(!sd||e.pointerId!=sd.id)return;if(sd.on){window.xnoclick=1;setTimeout(()=>window.xnoclick=0,350)}sd=null};
+$('xin').addEventListener('pointerup',end);$('xin').addEventListener('pointercancel',end)}
 $('xph').firstChild.onpointerdown=e=>{e.preventDefault();const b=e.target;b.setPointerCapture(e.pointerId);XV.pause();
  b.onpointermove=m=>{const r=$('xin').getBoundingClientRect();xseek(Math.max(0,Math.min(X.d,(m.clientX-r.left)/r.width*X.d)))};
  b.onpointerup=b.onpointercancel=()=>b.onpointermove=null};
