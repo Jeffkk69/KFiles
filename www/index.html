@@ -325,13 +325,11 @@ body.barup #hd{padding-bottom:4px}
 .tool{position:fixed;inset:0;z-index:11;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .tool[hidden]{display:none}.tool header{display:flex;gap:8px;align-items:center;padding:8px 10px}
 .tool button{background:var(--s2);color:var(--t);border:0;border-radius:10px;padding:10px 12px}
-#wfb{flex:1;overflow-y:auto;padding:0 12px 12px}
 #VJ{z-index:13}#VJ[hidden],#VJ [hidden]{display:none!important}#VJ #jsave{background:var(--a);color:#06201d}#VJ #jsave:disabled{opacity:.4}
 #jl{flex:1;overflow-y:auto;padding:4px 12px}.jr{display:flex;gap:8px;align-items:center;background:var(--s);border-radius:12px;padding:8px;margin-bottom:8px}
 .jr video{width:72px;height:48px;object-fit:cover;border-radius:8px;background:#000;flex:none}.jr>div{flex:1;min-width:0}.jr b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.jr small{color:var(--m)}
 .jr button{padding:8px 10px}.jr button:disabled{opacity:.3}#jinfo{padding:8px 14px;color:var(--m);text-align:center}
 #jbusy{position:absolute;inset:0;background:#000d;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#fff}
-#wfb{text-align:center}#wfb .big{font-size:22px;font-weight:700;overflow-wrap:anywhere;user-select:text;margin:4px 0 18px}
 #VX{position:fixed;inset:0;z-index:12;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #VX[hidden],#VX [hidden]{display:none!important}#VX header,.xr{display:flex;gap:8px;align-items:center;padding:4px 10px}#VX header b{flex:1}#VX header{background:#000}
 #VX button{background:#ffffff22;color:#fff;border:0;border-radius:9px;padding:8px 11px;white-space:nowrap}#VX button.on,#xsave{background:#3fb8a8!important;color:#06201d!important}
@@ -374,7 +372,6 @@ body.barup #hd{padding-bottom:4px}
 <div class="xr" id="xshape"><small>Crop</small><button data-s="0">Off</button><button data-s="f">Free</button><button data-s="1">1:1</button><button data-s="0.5625">9:16</button><button data-s="1.7778">16:9</button><button data-s="0.8">4:5</button></div>
 <div class="xr"><button id="xrot">⟳ Rotate</button><button id="xmute">🔊 Sound on</button><button id="xgrab">📷 Grab frame</button></div></div>
 <div id="xbusy" hidden><b id="xmsg"></b><progress id="xprog" max="100"></progress><button id="xstop">Cancel</button></div></div>
-<div id="WF" class="tool" hidden><header><button id="wfx">‹ Back</button><b>Wi-Fi transfer</b></header><div id="wfb"></div></div>
 <div id="bar" hidden></div>
 <div id="v" hidden><header><div id="vt"></div>
 <div id="vm" hidden></div><div id="hud" hidden></div><button id="lk" class="vo" aria-label="Lock controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM12 17c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"/></svg></button>
@@ -503,7 +500,6 @@ function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}
  +(b.length?'<h4>Bookmarks</h4><div class="tiles">'+b.map(p=>`<div class="hm bm" data-b="${esc(p)}" title="${esc(p)}"><span>⭐</span><em>${esc(p.split('/').pop())}</em></div>`).join('')+'</div>':'');
  l._a=[];thumbs([]);bar()}
 async function homeTap(h){const{p,c,b}=h.dataset;if(h.dataset.app)return openApps();
- if(h.dataset.tool)return wfOpen();
  if(h.dataset.lock){toast('Tap “Use this folder” to allow the drive');const r=await FX.usbGrant({path:p});if(r.ok){st.roots=(await FX.roots()).roots;render();go(p)}return}
  if(c)return find(CATS[c][0],{exts:CATS[c][2].split(' '),max:1000});
  if(p)return go(p);
@@ -1368,22 +1364,10 @@ $('apg').onclick=async e=>{const d=e.target.closest('.ap');if(!d)return;const p=
   ['Back up APK',async()=>{toast('Backing up…');try{const r=await FX.appExport({pkg:p,dir:join(st.roots[0].path,'Download/AppBackups')});toast('Saved '+r.path.split('/').pop())}catch(x){toast('Backup failed')}}]]);f&&f()};
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
- if(!$('VJ').hidden)jclose();else if(PICK&&PICK.join)joinEnd();else if(!$('VX').hidden)xclose();else if(!$('WF').hidden)wfClose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
+ if(!$('VJ').hidden)jclose();else if(PICK&&PICK.join)joinEnd();else if(!$('VX').hidden)xclose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme!='dark');
-
-// Wi-Fi transfer (needs the native WifiTransfer plugin)
-const WFP=()=>(C.Plugins||{}).WifiTransfer;
-async function wfOpen(){$('WF').hidden=false;const b=$('wfb');
- if(!WFP())return b.innerHTML='<p>This build does not include the Wi-Fi transfer plugin yet. Rebuild the APK with it added.</p>';
- b.textContent='Starting…';
- try{const r=await WFP().start({root:st.roots[0].path,exclude:[VAULT,TR(),ZTMP()]});
-  if($('WF').hidden)return WFP().stop();
-  b.innerHTML=`<p>On a computer on the same Wi-Fi, open</p><div class="big">${esc(r.url)}</div><p>and enter the PIN</p><div class="big">${esc(r.pin)}</div><p><small>Keep this screen open. The connection is not encrypted, so use only a network you trust.</small></p>`}
- catch(e){b.textContent=(e&&e.message)||'Could not start. Check that Wi-Fi is on.'}}
-function wfClose(){$('WF').hidden=true;WFP()&&WFP().stop()}
-$('wfx').onclick=wfClose;
 
 // join videos (needs the native VideoEdit plugin)
 let J=null;
