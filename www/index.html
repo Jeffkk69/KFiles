@@ -554,9 +554,18 @@ $('sb').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('crumbs').hidden=!q.hid
 $('q').oninput=e=>{st.q=e.target.value;render()};
 $('grant').onclick=()=>FX.request();const sig=a=>a.map(f=>f.name+'|'+f.size+'|'+f.mtime).sort().join('\n');
 // returning to the app: quietly re-list the open folder so new/changed files show up (keeps scroll + selection state)
-async function softRefresh(){const p=st.cwd;if(!p||st.home||st.virt||st.zip||st.sel.size||p.startsWith(VAULT))return;
- try{const r=await FX.list({path:p});if(st.cwd!==p||st.virt||st.home||st.zip||st.sel.size)return;if(sig(r.files)==sig(st.items))return;
- const l=$('list'),y=l.scrollTop;st.items=r.files.map(f=>({...f,path:join(p,f.name)}));render();l.scrollTop=y}catch(e){}}
+let srBusy=0,tchg=0;
+document.addEventListener('touchstart',()=>tchg=1,{passive:true,capture:true});
+['touchend','touchcancel'].forEach(t=>document.addEventListener(t,()=>setTimeout(()=>tchg=0,400),{passive:true,capture:true}));
+const sig2=a=>a.map(f=>(f.path||f.name)+'|'+f.size+'|'+f.mtime).sort().join('\n');
+async function softRefresh(){if(srBusy||tchg||st.home||st.zip||st.sel.size||(typeof PICK!='undefined'&&PICK))return;
+ const p=st.cwd,v=st.virt,q=st.fq;if(v?!(q&&q.title===v&&q.hid===st.hid):(!p||p.startsWith(VAULT)))return;
+ srBusy=1;try{const r=v?await FX.search({path:st.roots[0].path,hidden:st.hid,...q.o}):await FX.list({path:p});
+  if(st.home||st.zip||st.sel.size||tchg||st.cwd!==p||st.virt!==v)return;
+  const items=v?r.files:r.files.map(f=>({...f,path:join(p,f.name)}));if(sig2(items)==sig2(st.items))return;
+  const l=$('list'),y=l.scrollTop;st.items=items;render();l.scrollTop=y}catch(e){}finally{srBusy=0}}
+// auto-refresh the open folder / category while the app is visible
+setInterval(()=>{if(!document.hidden)softRefresh()},3000);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;await boot();softRefresh()});
 // show a flash drive on Home once Android finishes mounting it
 setInterval(async()=>{if(document.hidden||!st.home||!st.roots.length)return;try{const r=(await FX.roots()).roots,id=a=>a.map(x=>x.path).join('|');if(st.home&&id(r)!=id(st.roots)){st.roots=r;render()}}catch(e){}},3000);
@@ -980,7 +989,7 @@ function pick(o){return new Promise(r=>{const d=document.createElement('div');d.
   b.addEventListener('touchend',stop,{passive:true});
   b.oncontextmenu=e=>{e.preventDefault();return false}})})}
 async function find(title,o,keepQ){st.sel.clear();if(!keepQ){st.q='';$('q').value=''}toast('Searching…');
- const r=await FX.search({path:st.roots[0].path,hidden:st.hid,...o});st.home=0;st.virt=title;st.items=r.files;render();$('list').scrollTop=0}
+ const r=await FX.search({path:st.roots[0].path,hidden:st.hid,...o});st.home=0;st.virt=title;st.fq=title.startsWith('Search:')?null:{title,o,hid:st.hid};st.items=r.files;render();$('list').scrollTop=0}
 $('q').onkeydown=e=>{if(e.key=='Enter'&&st.q.length>1){e.target.blur();find('Search: '+st.q,{q:st.q},1)}};
 async function del(P){const bin=P[0].startsWith(TR()+'/')||P[0].startsWith(VAULT);
  if(!confirm(bin?'Permanently delete '+P.length+' item(s)?':'Move '+P.length+' item(s) to the recycle bin?'))return;
