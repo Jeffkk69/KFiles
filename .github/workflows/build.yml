@@ -39,8 +39,6 @@ jobs:
           open(p, 'w').write(s)
           PY
           grep -rq "class FXProvider" android/app/src/main/java || { echo "Old FXPlugin.java in build: replace it in the repo"; exit 1; }
-      - name: Add Wi-Fi transfer plugin
-        run: python3 add_wifi_plugin.py
       - name: Register for USB flash drives
         run: python3 add_usb.py
       - name: Add video editor
