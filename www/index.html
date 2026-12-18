@@ -563,7 +563,7 @@ async function pdf(u,b){$('v').hidden=false;const L=await import('./pdf.min.mjs'
  const d=await L.getDocument(u).promise,w=b.clientWidth||innerWidth;
  for(let i=1;i<=d.numPages;i++){const p=await d.getPage(i),s=w/p.getViewport({scale:1}).width,vp=p.getViewport({scale:s*Math.min(devicePixelRatio,2)}),c=document.createElement('canvas');
   c.width=vp.width;c.height=vp.height;c._p=p;c._base=vp.width;b.append(c);await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
-function closeV(){clearTimeout(hideT);if(rotated){rotated=0;try{FX.orient({mode:'auto'}).catch(()=>{})}catch(e){}}$('vb').innerHTML='';$('v').hidden=true}$('vx').onclick=closeV;
+function closeV(){if(BR){BR=0;try{C.Plugins.VideoEdit.setBrightness({level:-1}).catch(()=>{})}catch(e){}}clearTimeout(hideT);if(rotated){rotated=0;try{FX.orient({mode:'auto'}).catch(()=>{})}catch(e){}}$('vb').innerHTML='';$('v').hidden=true}$('vx').onclick=closeV;
 const bytes=async u=>await(await fetch(u)).arrayBuffer();
 async function sheet(u,b){const w=XLSX.read(await bytes(u));b.className='pg';
  b.innerHTML=`<div class="tabs">${w.SheetNames.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('')}</div><div class="sheet"></div>`;
@@ -1025,16 +1025,17 @@ $('ve').onclick=async()=>{if(cur&&cur.k=='pdf')return peOpen(cur);const b=$('vb'
  else{const x=t.value,r=await FX.write({path:cur.path,data:btoa(unescape(encodeURIComponent(x)))});toast(r.ok?'Saved':'Save failed');
   if(r.ok){b.innerHTML='<pre class="doc"></pre>';b.firstChild.textContent=x;$('ve').firstChild.textContent='✎';$('ve').lastChild.textContent='Edit'}}};
 // ---- video gestures: left side brightness, right side volume, horizontal seek ----
-let VB=+localStorage.fx_bright||1,G=null,hudT,gMoved=0;
+let VB=+localStorage.fx_bright||1,BR=0,G=null,hudT,gMoved=0;
 function hud(t,sub){const h=$('hud');h.innerHTML=t+(sub?'<small>'+sub+'</small>':'');h.hidden=false;clearTimeout(hudT);hudT=setTimeout(()=>h.hidden=true,700)}
 function applyBright(m){m.style.filter=VB==1?'':'brightness('+VB+')'}
 $('vb').addEventListener('touchstart',e=>{const m=e.target.closest('video');G=null;if(!m||e.touches.length!=1||zk>1||$('v').classList.contains('locked'))return;const r=m.getBoundingClientRect(),t=e.touches[0];
- applyBright(m);const g=G={m,x:t.clientX,y:t.clientY,side:t.clientX<innerWidth/2?'b':'v',mode:'',v0:m.volume,b0:VB,t0:m.currentTime,h:$('vb').clientHeight,w:$('vb').clientWidth};
- const P=(C.Plugins||{}).VideoEdit;if(P&&P.getVolume)P.getVolume().then(r=>{if(G===g&&r&&r.max){g.sv=r.level/r.max;g.smax=r.max;g.ls=r.level}}).catch(()=>{})},{passive:true});
+ const P0=(C.Plugins||{}).VideoEdit;if(P0&&P0.setBrightness)VB=1;applyBright(m);const g=G={m,x:t.clientX,y:t.clientY,side:t.clientX<innerWidth/2?'b':'v',mode:'',v0:m.volume,b0:VB,t0:m.currentTime,h:$('vb').clientHeight,w:$('vb').clientWidth};
+ const P=(C.Plugins||{}).VideoEdit;if(P&&P.getBrightness)P.getBrightness().then(r=>{if(G===g&&r)g.bv=r.level}).catch(()=>{});if(P&&P.getVolume)P.getVolume().then(r=>{if(G===g&&r&&r.max){g.sv=r.level/r.max;g.smax=r.max;g.ls=r.level}}).catch(()=>{})},{passive:true});
 $('vb').addEventListener('touchmove',e=>{if(!G||e.touches.length>1){G=null;return}const t=e.touches[0],dx=t.clientX-G.x,dy=t.clientY-G.y;
  if(!G.mode){if(Math.hypot(dx,dy)<14)return;G.mode=Math.abs(dx)>Math.abs(dy)?'s':G.side;clearTimeout(hideT)}
  e.preventDefault();gMoved=1;const m=G.m;
  if(G.mode=='s'){const d=isFinite(m.duration)?m.duration:0;G.to=Math.max(0,Math.min(d,G.t0+dx/G.w*120));hud((dx<0?'⏪ ':'⏩ ')+clock(G.to),(dx<0?'−':'+')+Math.abs(Math.round(G.to-G.t0))+'s')}
+ else if(G.mode=='b'&&G.bv!=null){const L=Math.max(.01,Math.min(1,G.bv-dy/G.h*1.2));BR=1;if(Math.abs(L-(G.lb==null?-1:G.lb))>=.01){G.lb=L;C.Plugins.VideoEdit.setBrightness({level:L}).catch(()=>{})}hud('☀️ '+Math.round(L*100)+'%')}
  else if(G.mode=='b'){VB=Math.max(.2,Math.min(2,G.b0-dy/G.h*1.6));applyBright(m);hud('☀️ '+Math.round(VB*100)+'%')}
  else if(G.sv!=null){const P=C.Plugins.VideoEdit,L=Math.max(0,Math.min(1,G.sv-dy/G.h*1.2)),n=Math.round(L*G.smax);m.volume=1;m.muted=false;
   if(n!=G.ls){G.ls=n;P.setVolume({level:n/G.smax}).catch(()=>{})}hud((n?'🔊 ':'🔇 ')+Math.round(n/G.smax*100)+'%')}
