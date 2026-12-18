@@ -1029,12 +1029,15 @@ let VB=+localStorage.fx_bright||1,G=null,hudT,gMoved=0;
 function hud(t,sub){const h=$('hud');h.innerHTML=t+(sub?'<small>'+sub+'</small>':'');h.hidden=false;clearTimeout(hudT);hudT=setTimeout(()=>h.hidden=true,700)}
 function applyBright(m){m.style.filter=VB==1?'':'brightness('+VB+')'}
 $('vb').addEventListener('touchstart',e=>{const m=e.target.closest('video');G=null;if(!m||e.touches.length!=1||zk>1||$('v').classList.contains('locked'))return;const r=m.getBoundingClientRect(),t=e.touches[0];
- applyBright(m);G={m,x:t.clientX,y:t.clientY,side:t.clientX<innerWidth/2?'b':'v',mode:'',v0:m.volume,b0:VB,t0:m.currentTime,h:$('vb').clientHeight,w:$('vb').clientWidth}},{passive:true});
+ applyBright(m);const g=G={m,x:t.clientX,y:t.clientY,side:t.clientX<innerWidth/2?'b':'v',mode:'',v0:m.volume,b0:VB,t0:m.currentTime,h:$('vb').clientHeight,w:$('vb').clientWidth};
+ const P=(C.Plugins||{}).VideoEdit;if(P&&P.getVolume)P.getVolume().then(r=>{if(G===g&&r&&r.max){g.sv=r.level/r.max;g.smax=r.max;g.ls=r.level}}).catch(()=>{})},{passive:true});
 $('vb').addEventListener('touchmove',e=>{if(!G||e.touches.length>1){G=null;return}const t=e.touches[0],dx=t.clientX-G.x,dy=t.clientY-G.y;
  if(!G.mode){if(Math.hypot(dx,dy)<14)return;G.mode=Math.abs(dx)>Math.abs(dy)?'s':G.side;clearTimeout(hideT)}
  e.preventDefault();gMoved=1;const m=G.m;
  if(G.mode=='s'){const d=isFinite(m.duration)?m.duration:0;G.to=Math.max(0,Math.min(d,G.t0+dx/G.w*120));hud((dx<0?'⏪ ':'⏩ ')+clock(G.to),(dx<0?'−':'+')+Math.abs(Math.round(G.to-G.t0))+'s')}
  else if(G.mode=='b'){VB=Math.max(.2,Math.min(2,G.b0-dy/G.h*1.6));applyBright(m);hud('☀️ '+Math.round(VB*100)+'%')}
+ else if(G.sv!=null){const P=C.Plugins.VideoEdit,L=Math.max(0,Math.min(1,G.sv-dy/G.h*1.2)),n=Math.round(L*G.smax);m.volume=1;m.muted=false;
+  if(n!=G.ls){G.ls=n;P.setVolume({level:n/G.smax}).catch(()=>{})}hud((n?'🔊 ':'🔇 ')+Math.round(n/G.smax*100)+'%')}
  else{m.volume=Math.max(0,Math.min(1,G.v0-dy/G.h*1.2));m.muted=false;hud((m.volume?'🔊 ':'🔇 ')+Math.round(m.volume*100)+'%')}},{passive:false});
 ['touchend','touchcancel'].forEach(n=>$('vb').addEventListener(n,()=>{if(G&&G.mode=='s'&&G.to!=null)G.m.currentTime=G.to;if(G&&G.mode=='b')localStorage.fx_bright=VB;if(G&&G.mode)arm();G=null;setTimeout(()=>gMoved=0,350)},{passive:true}));
 // ---- pinch / double-tap zoom ----
