@@ -12,6 +12,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.effect.Crop;
+import androidx.media3.effect.Presentation;
 import androidx.media3.effect.ScaleAndRotateTransformation;
 import androidx.media3.transformer.*;
 import com.getcapacitor.*;
@@ -32,6 +33,7 @@ public class VideoEditPlugin extends Plugin {
     private PluginCall call;
     private File current;
     private final List<File> made = new ArrayList<>();
+    private boolean joinMuted;
 
     @PluginMethod(returnType = PluginMethod.RETURN_PROMISE)
     public void export(PluginCall c) {
@@ -39,6 +41,7 @@ public class VideoEditPlugin extends Plugin {
             if (call != null) { c.reject("Already saving a video"); return; }
             call = c;
             made.clear();
+            joinMuted = false;
             keepAwake(true);
             next(0);
         });
@@ -98,6 +101,86 @@ public class VideoEditPlugin extends Plugin {
         }
     }
 
+    /** Joins several videos, in the given order, into one new file next to the first. */
+    @PluginMethod(returnType = PluginMethod.RETURN_PROMISE)
+    public void join(PluginCall c) {
+        main.post(() -> {
+            if (call != null) { c.reject("Already saving a video"); return; }
+            call = c;
+            made.clear();
+            joinMuted = false;
+            keepAwake(true);
+            runJoin();
+        });
+    }
+
+    private void runJoin() {
+        MediaMetadataRetriever m = new MediaMetadataRetriever();
+        try {
+            JSONArray paths = call.getData().getJSONArray("paths");
+            if (paths.length() < 2) { finish("Choose at least two videos"); return; }
+            File first = new File(paths.getString(0));
+            m.setDataSource(first.getAbsolutePath());
+            int w = num(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int h = num(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            int rot = num(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+            if (rot == 90 || rot == 270) { int t = w; w = h; h = t; }
+            if (w <= 0 || h <= 0) { w = 1280; h = 720; }
+            w &= ~1; h &= ~1;
+
+            // Clips without sound can't be mixed in with clips that have it, so drop sound from all of them.
+            int withAudio = 0;
+            for (int i = 0; i < paths.length(); i++) {
+                MediaMetadataRetriever r = new MediaMetadataRetriever();
+                try {
+                    r.setDataSource(paths.getString(i));
+                    if ("yes".equals(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO))) withAudio++;
+                } finally { try { r.release(); } catch (Exception ignored) {} }
+            }
+            boolean mute = withAudio < paths.length();
+            joinMuted = mute && withAudio > 0;
+
+            List<EditedMediaItem> items = new ArrayList<>();
+            for (int i = 0; i < paths.length(); i++) {
+                List<Effect> video = new ArrayList<>();
+                video.add(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT));
+                MediaItem item = MediaItem.fromUri(Uri.fromFile(new File(paths.getString(i))));
+                items.add(new EditedMediaItem.Builder(item)
+                        .setRemoveAudio(mute)
+                        .setEffects(new Effects(new ArrayList<AudioProcessor>(), video))
+                        .build());
+            }
+
+            current = free(first, "_joined", ".mp4");
+            running = new Transformer.Builder(getContext()).addListener(new Transformer.Listener() {
+                @Override
+                public void onCompleted(Composition composition, ExportResult result) {
+                    if (call == null) return;
+                    made.add(current);
+                    scan(current);
+                    finish(null);
+                }
+
+                @Override
+                public void onError(Composition composition, ExportResult result, ExportException error) {
+                    if (call == null) return;
+                    current.delete();
+                    finish("Could not join: " + error.getMessage());
+                }
+            }).build();
+            running.start(new Composition.Builder(new EditedMediaItemSequence(items)).build(), current.getAbsolutePath());
+        } catch (Exception e) {
+            if (current != null && !made.contains(current)) current.delete();
+            finish("Could not join: " + e.getMessage());
+        } finally {
+            try { m.release(); } catch (Exception ignored) {}
+        }
+    }
+
+    private static int num(String s) {
+        try { return Integer.parseInt(s); } catch (Exception e) { return 0; }
+    }
+
     private void finish(String error) {
         PluginCall c = call;
         if (c == null) return;
@@ -110,6 +193,7 @@ public class VideoEditPlugin extends Plugin {
         for (File f : made) names.put(f.getName());
         JSObject o = new JSObject();
         o.put("files", names);
+        if (joinMuted) o.put("muted", true);
         c.resolve(o);
     }
 
