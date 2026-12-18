@@ -1,6 +1,8 @@
 package APP_PACKAGE;
 
+import android.content.Context;
 import android.graphics.Bitmap;
+import android.media.AudioManager;
 import android.media.MediaMetadataRetriever;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -239,6 +241,34 @@ public class VideoEditPlugin extends Plugin {
                 try { m.release(); } catch (Exception ignored) {}
             }
         }).start();
+    }
+
+    /** The device's media volume (the same one the volume keys change). */
+    @PluginMethod
+    public void getVolume(PluginCall c) {
+        AudioManager a = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        JSObject o = new JSObject();
+        o.put("level", a.getStreamVolume(AudioManager.STREAM_MUSIC));
+        o.put("max", a.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        c.resolve(o);
+    }
+
+    /** level is 0..1 of the device's media volume range. */
+    @PluginMethod
+    public void setVolume(PluginCall c) {
+        try {
+            AudioManager a = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            int max = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            double f = c.getDouble("level", 0.0);
+            int v = Math.max(0, Math.min(max, (int) Math.round(f * max)));
+            a.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0);
+            JSObject o = new JSObject();
+            o.put("level", v);
+            o.put("max", max);
+            c.resolve(o);
+        } catch (Exception e) {
+            c.reject("Could not change the volume: " + e.getMessage());
+        }
     }
 
     /** A new name beside the original that does not overwrite anything. */
