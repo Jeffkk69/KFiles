@@ -324,6 +324,11 @@ body.barup #hd{padding-bottom:4px}
 .tool[hidden]{display:none}.tool header{display:flex;gap:8px;align-items:center;padding:8px 10px}
 .tool button{background:var(--s2);color:var(--t);border:0;border-radius:10px;padding:10px 12px}
 #wfb{flex:1;overflow-y:auto;padding:0 12px 12px}
+#VJ{z-index:12}#VJ[hidden],#VJ [hidden]{display:none!important}#VJ #jsave{background:var(--a);color:#06201d}#VJ #jsave:disabled{opacity:.4}
+#jl{flex:1;overflow-y:auto;padding:4px 12px}.jr{display:flex;gap:8px;align-items:center;background:var(--s);border-radius:12px;padding:8px;margin-bottom:8px}
+.jr video{width:72px;height:48px;object-fit:cover;border-radius:8px;background:#000;flex:none}.jr>div{flex:1;min-width:0}.jr b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.jr small{color:var(--m)}
+.jr button{padding:8px 10px}.jr button:disabled{opacity:.3}#jinfo{padding:8px 14px;color:var(--m);text-align:center}
+#jbusy{position:absolute;inset:0;background:#000d;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#fff}
 #wfb{text-align:center}#wfb .big{font-size:22px;font-weight:700;overflow-wrap:anywhere;user-select:text;margin:4px 0 18px}
 #VX{position:fixed;inset:0;z-index:12;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #VX[hidden],#VX [hidden]{display:none!important}#VX header,.xr{display:flex;gap:8px;align-items:center;padding:4px 10px}#VX header b{flex:1}#VX header{background:#000}
@@ -355,6 +360,8 @@ body.barup #hd{padding-bottom:4px}
 <button id="sc"><i>📷</i><small>Scan</small></button><button id="vw"><i>▦</i><small>View</small></button><button id="so"><i>⇅</i><small>Sort</small></button><button id="mo"><i>⋮</i><small>More</small></button></div></header>
 <div id="perm" hidden><div style="font-size:60px">📁</div><div><b>Allow access to all files</b><br><span style="color:var(--m)">Turn on “Allow access to manage all files” for this app, then come back.</span></div><button id="grant">Open settings</button></div>
 <div id="list"></div>
+<div id="VJ" class="tool" hidden><header><button id="jx">✕</button><b style="flex:1">Join videos</b><button id="jsave">Join</button></header><div id="jinfo"></div><div id="jl"></div>
+<div id="jbusy" hidden><b id="jmsg">Joining…</b><progress id="jprog" max="100"></progress><button id="jstop">Cancel</button></div></div>
 <div id="VX" hidden><header><button id="xx">✕</button><b>Edit video</b><button id="xsave">Save</button></header>
 <div id="xstage"><div id="xwrap"><video id="xv" playsinline preload="auto"></video><div id="xbox" hidden><i data-h="tl"></i><i data-h="br"></i></div></div></div>
 <div id="xpanel"><div class="xr"><button id="xplay">▶</button><button id="xprev">⏮ Preview</button><span id="xtime"></span><small id="xinfo"></small></div>
@@ -965,7 +972,7 @@ async function more(P){const showV=VM;VM=false;const one=P.length==1,bin=P[0].st
  ['Extract here',async()=>{for(const p of P)if(/\.zip$/i.test(p)){const r=await FX.unzip({from:p,to:p.replace(/\.zip$/i,'')});toast(r.ok?'Extracted':'Extract failed')}rf()}],
  ['Properties',async()=>{let b=0,n=0;for(const p of P){const r=await FX.size({path:p});b+=r.bytes;n+=r.count}const f=st.items.find(x=>x.path==P[0]);
   alert((one?P[0].split('/').pop()+'\n'+P[0]+'\n':P.length+' items\n')+'Size: '+sz(b)+' ('+n+' file'+(n==1?'':'s')+')'+(one&&f?'\nModified: '+new Date(f.mtime).toLocaleString():''))},()=>{VM=true;more(P)}],
- ['Bookmark',()=>P.forEach(fav)],...(P.every(p=>/\.pdf$/i.test(p))?(one?[['Split / extract pages',()=>splitP(P[0])],['Compress PDF',()=>compP(P[0])]]:[['Merge PDFs',()=>mergeP(P)]]):[]),...(P[0].startsWith(VAULT)?[['Move out of vault',()=>fromV(P)]]:showV?[['Move to private vault',()=>toV(P)]]:[]),['Select all',()=>{st.items.forEach(f=>st.sel.add(f.path));render()}]];
+ ['Bookmark',()=>P.forEach(fav)],...(P.length>1&&P.every(p=>VID.has(ext(p)))?[['Join videos',()=>joinV(P)]]:[]),...(P.every(p=>/\.pdf$/i.test(p))?(one?[['Split / extract pages',()=>splitP(P[0])],['Compress PDF',()=>compP(P[0])]]:[['Merge PDFs',()=>mergeP(P)]]):[]),...(P[0].startsWith(VAULT)?[['Move out of vault',()=>fromV(P)]]:showV?[['Move to private vault',()=>toV(P)]]:[]),['Select all',()=>{st.items.forEach(f=>st.sel.add(f.path));render()}]];
  if(bin)o.unshift(['Restore',async()=>{const m=tmap();for(const p of P){const d=m[p];if(!d)continue;await FX.mkdir({path:parent(d)});await FX.move({from:p,to:d});delete m[p]}localStorage.fx_trash=JSON.stringify(m);rf()}]);
  const f=await pick(o);f&&f()}
 $('mo').onclick=async()=>{const f=await pick([[light()?'Dark theme':'Light theme',()=>setTheme(!light())],[st.hid?'Hide hidden files':'Show hidden files',()=>{st.hid=!st.hid;render()}],...(st.home||st.virt?[]:[[favs().includes(st.cwd)?'Remove bookmark':'Bookmark this folder',()=>fav(st.cwd)],['New text file',newTxt]]),
@@ -1324,7 +1331,7 @@ $('apg').onclick=async e=>{const d=e.target.closest('.ap');if(!d)return;const p=
   ['Back up APK',async()=>{toast('Backing up…');try{const r=await FX.appExport({pkg:p,dir:join(st.roots[0].path,'Download/AppBackups')});toast('Saved '+r.path.split('/').pop())}catch(x){toast('Backup failed')}}]]);f&&f()};
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
- if(!$('VX').hidden)xclose();else if(!$('WF').hidden)wfClose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
+ if(!$('VJ').hidden)jclose();else if(!$('VX').hidden)xclose();else if(!$('WF').hidden)wfClose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme!='dark');
@@ -1341,6 +1348,23 @@ async function wfOpen(){$('WF').hidden=false;const b=$('wfb');
 function wfClose(){$('WF').hidden=true;WFP()&&WFP().stop()}
 $('wfx').onclick=wfClose;
 
+// join videos (needs the native VideoEdit plugin)
+let J=null;
+const jfmt=ms=>ms?Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(1).padStart(4,'0'):'…';
+function joinV(P){if(!VE())return toast('Rebuild the APK to use the video editor');J={items:P.map(p=>({path:p,name:p.split('/').pop(),d:0})),busy:false};st.sel.clear();render();$('VJ').hidden=false;$('jbusy').hidden=true;jdraw()}
+function jinfo(){if(!J)return;const n=J.items.length,t=J.items.reduce((a,x)=>a+x.d,0);$('jinfo').textContent=n+' videos · '+(J.items.every(x=>x.d)?'total '+jfmt(t)+' · ':'')+'saved beside the first one';$('jsave').disabled=n<2}
+function jdraw(){if(!J)return;const l=$('jl');l.textContent='';
+ J.items.forEach((x,i)=>{const r=document.createElement('div');r.className='jr';r.innerHTML=`<video muted playsinline preload="metadata"></video><div><b></b><small>${jfmt(x.d)}</small></div><button data-a="up" data-i="${i}" ${i?'':'disabled'}>▲</button><button data-a="dn" data-i="${i}" ${i<J.items.length-1?'':'disabled'}>▼</button><button data-a="rm" data-i="${i}">✕</button>`;
+  r.querySelector('b').textContent=x.name;const v=r.querySelector('video'),sm=r.querySelector('small');
+  v.onloadedmetadata=()=>{x.d=Math.round(v.duration*1000)||0;sm.textContent=jfmt(x.d);jinfo()};v.src=url(x.path)+'#t=0.3';l.append(r)});jinfo()}
+$('jl').onclick=e=>{const b=e.target.closest('button');if(!b||!J||J.busy)return;const i=+b.dataset.i,a=b.dataset.a,it=J.items;
+ if(a=='rm')it.splice(i,1);else{const k=a=='up'?i-1:i+1;[it[i],it[k]]=[it[k],it[i]]}jdraw()};
+function jclose(){if(J&&J.busy){if(confirm('Stop joining?'))VE().cancel();return}J=null;$('jl').textContent='';$('VJ').hidden=true}
+$('jx').onclick=jclose;$('jstop').onclick=()=>VE().cancel();
+$('jsave').onclick=async()=>{if(!J||J.busy||J.items.length<2)return;const j=J;j.busy=true;$('jbusy').hidden=false;$('jmsg').textContent='Joining '+j.items.length+' videos…';$('jprog').removeAttribute('value');
+ const t=setInterval(async()=>{try{const r=await VE().progress();if(r.percent!=null)$('jprog').value=r.percent}catch(e){}},500);
+ try{const r=await VE().join({paths:j.items.map(x=>x.path)});toast('Saved '+r.files.join(', ')+(r.muted?' (no sound: one clip had none)':''));rf();clearInterval(t);j.busy=false;jclose();return}catch(e){toast((e&&e.message)||'Could not join')}
+ clearInterval(t);j.busy=false;$('jbusy').hidden=true};
 // video editor (needs the native VideoEdit plugin)
 const VE=()=>(C.Plugins||{}).VideoEdit,XV=$('xv');let X=null;
 const xfmt=ms=>Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(1).padStart(4,'0');
