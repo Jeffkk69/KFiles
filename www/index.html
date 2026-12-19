@@ -353,6 +353,24 @@ body.barup #hd{padding-bottom:4px}
 #xdel:disabled{opacity:.4}#xinfo{flex:1;text-align:right}
 #xbusy{position:absolute;inset:0;background:#000d;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:3}
 #v.video #vt{right:calc(196px + env(safe-area-inset-right))!important}
+#xmodes{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}#xmodes::-webkit-scrollbar{display:none}
+#VX #xmodes button{flex:none;min-width:66px}
+#xms .ic{width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1b1f25;color:inherit;border:none;flex:none}
+#xms{position:fixed;inset:0;z-index:40;background:#0d0f12;color:#eef1f4;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}#xms[hidden]{display:none}
+#xms header{display:flex;align-items:center;gap:10px;padding:10px 12px}
+#xmq{margin:0 12px 8px;padding:12px 14px;border-radius:12px;border:none;background:#1b1f25;color:inherit;font:inherit}
+#xml{flex:1;overflow-y:auto;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
+.xmr{display:flex;align-items:center;gap:10px;background:#14171c;border-radius:12px;padding:8px 10px;margin-bottom:8px}.xmr>div{flex:1;min-width:0}
+.xmr b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.xmr small{color:#8b94a0}
+.xmr .xpv{width:40px;height:40px;border-radius:50%;border:none;background:#1b1f25;color:inherit;display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.xmh{color:#8b94a0;text-align:center;padding:24px}
+.xsl{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13px}.xsl input{flex:1}.xsl em{font-style:normal;min-width:44px;text-align:right;color:#aeb6c0}
+.xck{display:flex;gap:10px;align-items:center;padding:8px 14px;font-size:13px}
+.xmn{display:flex;gap:8px;align-items:center;padding:4px 2px 6px}.xmn b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.xmn button{padding:9px 14px;border-radius:12px}
+#xmu .xb #xmpick{background:#3fb8a8!important;color:#06201d!important;font-weight:500}
+#xtt{padding:10px 12px 4px;gap:8px}#xtt button{flex:1;padding:12px 6px;border-radius:12px}
+#jopt{display:flex;gap:8px;align-items:center;padding:0 14px 8px;flex-wrap:wrap}#jopt label{flex:1;display:flex;gap:8px;align-items:center;color:var(--m)}#jopt select{flex:1;padding:8px;border-radius:10px;background:var(--s);color:inherit;border:none}
+
 #VX{background:#0d0f12}
 #VX header{background:transparent;padding:10px 12px 6px;gap:10px}
 #VX .ic{width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1b1f25;flex:none}
@@ -389,16 +407,19 @@ body.barup #hd{padding-bottom:4px}
 <button id="sc"><i>📷</i><small>Scan</small></button><button id="vw"><i>▦</i><small>View</small></button><button id="so"><i>⇅</i><small>Sort</small></button><button id="mo"><i>⋮</i><small>More</small></button></div></header>
 <div id="perm" hidden><div style="font-size:60px">📁</div><div><b>Allow access to all files</b><br><span style="color:var(--m)">Turn on “Allow access to manage all files” for this app, then come back.</span></div><button id="grant">Open settings</button></div>
 <div id="list"></div>
-<div id="VJ" class="tool" hidden><header><button id="jx">✕</button><b style="flex:1">Join videos</b><button id="jsave">Join</button></header><div id="jinfo"></div><div id="jl"></div>
+<div id="VJ" class="tool" hidden><header><button id="jx">✕</button><b style="flex:1">Join videos</b><button id="jsave">Join</button></header><div id="jinfo"></div><div id="jopt"><label>Transition <select id="jtr"><option value="none">None</option><option value="fade">Fade</option><option value="slide">Slide</option><option value="zoom">Zoom</option></select></label><button id="jmusic">♪ Add music</button></div><div id="jl"></div>
 <div id="jbusy" hidden><b id="jmsg">Joining…</b><progress id="jprog" max="100"></progress><button id="jstop">Cancel</button></div></div>
+<div id="xms" hidden><header><button id="xmsx" class="ic" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><b style="flex:1;font-size:16px;font-weight:500">Choose music</b></header><input id="xmq" type="search" placeholder="Search songs"><div id="xml"></div></div>
 <div id="VX" hidden><header><button id="xx" class="ic" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><div class="xt"><b>Edit video</b><small id="xname"></small></div><button id="xjoin" class="ic" aria-label="Join videos"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg></button><button id="xsave">Save</button></header>
  <div id="xstage"><div id="xwrap"><video id="xv" playsinline preload="auto"></video><div id="xbox" hidden><i data-h="tl"></i><i data-h="br"></i></div></div><button id="xgrab" class="ic" aria-label="Grab frame"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></button></div>
  <div id="xpanel"><div class="xr" id="xtr"><button id="xplay" aria-label="Play"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><button id="xprev" class="ic" aria-label="Preview from start"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button><span id="xtime"></span><small id="xinfo"></small></div>
  <div id="xfs"><div id="xtlh"><span class="xhint">Tap or drag the frames</span><span><button id="xzo" class="ic" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7z"/></svg></button><button id="xzi" class="ic" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm2.5-4h-2v2H9v-2H7V9h2V7h1v2h2v1z"/></svg></button></span></div><div id="xsc"><div id="xin"><div id="xtiles"></div><div id="xcuts"></div><div id="xmk"></div><div id="xph"><b></b></div></div></div></div>
  <div id="xcutbar" class="xctx"><div class="xb"><button id="xaddcut"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z"/></svg>Cut here</button><button id="xdel"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>Delete</button><button id="xclrcut">Clear</button></div><small id="xcs"></small></div>
  <div id="xsp" class="xctx"><div class="xb"><button id="xadd"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 15h8v-2H3v2zm0 4h8v-2H3v2zm0-8h8V9H3v2zm0-6v2h8V5H3zm10 0v14h8V5h-8z"/></svg>Split here</button><button id="xclr">Clear</button></div><small id="xpts"></small></div>
- <div class="xr" id="xshape"><button data-s="0">Off</button><button data-s="f">Free</button><button data-s="1">1:1</button><button data-s="0.5625">9:16</button><button data-s="1.7778">16:9</button><button data-s="0.8">4:5</button></div></div>
- <div id="xmodes"><button data-t="cut"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z"/></svg>Cut</button><button data-t="split"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 15h8v-2H3v2zm0 4h8v-2H3v2zm0-8h8V9H3v2zm0-6v2h8V5H3zm10 0v14h8V5h-8z"/></svg>Split</button><button data-t="crop"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z"/></svg>Crop</button><button id="xrot"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.55 5.55L11 1v3.07C7.06 4.56 4 7.92 4 12s3.05 7.44 7 7.93v-2.02c-2.84-.48-5-2.94-5-5.91s2.16-5.43 5-5.91V10l4.55-4.45zM19.93 11c-.17-1.39-.72-2.73-1.62-3.89l-1.42 1.42c.54.75.88 1.6 1.02 2.47h2.02zM13 17.9v2.02c1.39-.17 2.74-.71 3.9-1.61l-1.44-1.44c-.75.54-1.59.89-2.46 1.03zm3.89-2.42l1.42 1.41c.9-1.16 1.45-2.5 1.62-3.89h-2.02c-.14.87-.48 1.72-1.02 2.48z"/></svg>Rotate</button><button id="xmute"></button></div>
+ <div class="xr" id="xshape"><button data-s="0">Off</button><button data-s="f">Free</button><button data-s="1">1:1</button><button data-s="0.5625">9:16</button><button data-s="1.7778">16:9</button><button data-s="0.8">4:5</button></div>
+ <div id="xmu" class="xctx" hidden></div>
+ <div id="xtp" class="xctx" hidden><div class="xr" id="xtt"><button data-tt="none">None</button><button data-tt="fade">Fade</button><button data-tt="slide">Slide</button><button data-tt="zoom">Zoom</button></div><label class="xsl">Length<input id="xtl" type="range" min="3" max="15" value="6"><em id="xtv"></em></label><small id="xth"></small></div></div>
+ <div id="xmodes"><button data-t="cut"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z"/></svg>Cut</button><button data-t="split"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 15h8v-2H3v2zm0 4h8v-2H3v2zm0-8h8V9H3v2zm0-6v2h8V5H3zm10 0v14h8V5h-8z"/></svg>Split</button><button data-t="crop"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z"/></svg>Crop</button><button data-t="music"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>Music</button><button data-t="trans"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>Transition</button><button id="xrot"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.55 5.55L11 1v3.07C7.06 4.56 4 7.92 4 12s3.05 7.44 7 7.93v-2.02c-2.84-.48-5-2.94-5-5.91s2.16-5.43 5-5.91V10l4.55-4.45zM19.93 11c-.17-1.39-.72-2.73-1.62-3.89l-1.42 1.42c.54.75.88 1.6 1.02 2.47h2.02zM13 17.9v2.02c1.39-.17 2.74-.71 3.9-1.61l-1.44-1.44c-.75.54-1.59.89-2.46 1.03zm3.89-2.42l1.42 1.41c.9-1.16 1.45-2.5 1.62-3.89h-2.02c-.14.87-.48 1.72-1.02 2.48z"/></svg>Rotate</button><button id="xmute"></button></div>
  <div id="xbusy" hidden><b id="xmsg"></b><progress id="xprog" max="100"></progress><button id="xstop">Cancel</button></div></div>
 <div id="bar" hidden></div>
 <div id="v" hidden><header><div id="vt"></div>
@@ -1400,7 +1421,7 @@ setTheme(localStorage.fx_theme!='dark');
 // join videos (needs the native VideoEdit plugin)
 let J=null;
 const jfmt=ms=>ms?Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(1).padStart(4,'0'):'…';
-function joinV(P){if(!VE())return toast('Rebuild the APK to use the video editor');J={items:P.map(p=>({path:p,name:p.split('/').pop(),d:0})),busy:false};st.sel.clear();render();$('VJ').hidden=false;$('jbusy').hidden=true;jdraw()}
+function joinV(P){if(!VE())return toast('Rebuild the APK to use the video editor');J={items:P.map(p=>({path:p,name:p.split('/').pop(),d:0})),busy:false,tr:'none',music:null};st.sel.clear();render();$('VJ').hidden=false;$('jbusy').hidden=true;jopt();jdraw()}
 function jinfo(){if(!J)return;const n=J.items.length,t=J.items.reduce((a,x)=>a+x.d,0);$('jinfo').textContent=n+' videos · '+(J.items.every(x=>x.d)?'total '+jfmt(t)+' · ':'')+'saved beside the first one';$('jsave').disabled=n<2}
 function jdraw(){if(!J)return;const l=$('jl');l.textContent='';
  J.items.forEach((x,i)=>{const r=document.createElement('div');r.className='jr';r.innerHTML=`<video muted playsinline preload="metadata"></video><div><b></b><small>${jfmt(x.d)}</small></div><button data-a="up" data-i="${i}" ${i?'':'disabled'}>▲</button><button data-a="dn" data-i="${i}" ${i<J.items.length-1?'':'disabled'}>▼</button><button data-a="rm" data-i="${i}">✕</button>`;
@@ -1412,7 +1433,7 @@ function jclose(){if(J&&J.busy){if(confirm('Stop joining?'))VE().cancel();return
 $('jx').onclick=jclose;$('jstop').onclick=()=>VE().cancel();
 $('jsave').onclick=async()=>{if(!J||J.busy||J.items.length<2)return;const j=J;j.busy=true;$('jbusy').hidden=false;$('jmsg').textContent='Joining '+j.items.length+' videos…';$('jprog').removeAttribute('value');
  const t=setInterval(async()=>{try{const r=await VE().progress();if(r.percent!=null)$('jprog').value=r.percent}catch(e){}},500);
- try{const r=await VE().join({paths:j.items.map(x=>x.path)});toast('Saved '+r.files.join(', ')+(r.muted?' (no sound: one clip had none)':''));rf();clearInterval(t);j.busy=false;jclose();return}catch(e){toast((e&&e.message)||'Could not join')}
+ try{const r=await VE().join({paths:j.items.map(x=>x.path),transition:j.tr=='none'?null:{type:j.tr,ms:600},music:j.music?{path:j.music.path,volume:.8,orig:1,fade:true}:null});toast('Saved '+r.files.join(', ')+(r.muted?' (no sound: one clip had none)':''));rf();clearInterval(t);j.busy=false;jclose();return}catch(e){toast((e&&e.message)||'Could not join')}
  clearInterval(t);j.busy=false;$('jbusy').hidden=true};
 // join: from the editor, jump to the normal Videos page to pick the other clips
 function joinStart(){if(!VE())return toast('Rebuild the APK to use the video editor');if(!X||X.busy)return;
@@ -1427,13 +1448,13 @@ const VE=()=>(C.Plugins||{}).VideoEdit,XV=$('xv');let X=null;
 const XI={play:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>',vol:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>Sound',mute:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>Muted'};
 const xfmt=ms=>Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(1).padStart(4,'0');
 $('vcut').onclick=()=>{if(!VE())return toast('Rebuild the APK to use the video editor');const f=cur,u=url(f.path);closeV();
- X={f,d:0,mode:'cut',cuts:[],sel:-1,zoom:1,pts:[],shape:'0',box:{x:0,y:0,w:1,h:1},rot:0,mute:false,busy:false};XV.muted=false;XV.src=u;$('VX').hidden=false;$('xbusy').hidden=true;$('xname').textContent=f.name||f.path.split('/').pop();xui()};
+ X={f,d:0,mode:'cut',cuts:[],sel:-1,zoom:1,pts:[],shape:'0',box:{x:0,y:0,w:1,h:1},rot:0,mute:false,busy:false,music:null,tr:{type:'none',ms:600}};XV.muted=false;XV.volume=1;xmuApply();XV.src=u;$('VX').hidden=false;$('xbusy').hidden=true;$('xname').textContent=f.name||f.path.split('/').pop();xui()};
 XV.onloadedmetadata=()=>{if(!X)return;X.d=Math.round(XV.duration*1000)||0;xlayout();xstrip();xui()};
 XV.onerror=()=>{if(X)toast('This video format cannot be previewed or edited')};
 XV.ontimeupdate=()=>{if(X&&X.d&&!XV.seeking&&xsk==null)xhead()};
 let xraf=0;
-XV.onplay=()=>{$('xplay').innerHTML=XI.pause;if(!xraf)xraf=requestAnimationFrame(xtick)};
-XV.onpause=()=>$('xplay').innerHTML=XI.play;
+XV.onplay=()=>{$('xplay').innerHTML=XI.pause;xmsync();if(!xraf)xraf=requestAnimationFrame(xtick)};
+XV.onpause=()=>{$('xplay').innerHTML=XI.play;XM.pause()};
 // while playing, jump over the cut sections so playback = the saved result
 function xtick(){xraf=0;if(!X||!X.d)return;const t=XV.currentTime*1000;
  if(!XV.paused&&X.mode=='cut'&&!XV.seeking&&xsk==null){const k=X.cuts.find(k=>t>=k.a&&t<k.b-20);if(k){if(k.b>=X.d-50){XV.pause();xseek(k.a)}else xseek(k.b)}}
@@ -1448,7 +1469,7 @@ $('xprev').onclick=()=>xplayOK(0);
 let xsk=null;
 const xseek=t=>{xhead(t);xsk=t;if(!XV.seeking)xgo()};
 function xgo(){if(xsk==null)return;const t=xsk;xsk=null;XV.currentTime=t/1000}
-XV.onseeked=()=>{if(xsk!=null)xgo();else if(X&&X.d)xhead()};
+XV.onseeked=()=>{if(xsk!=null)xgo();else if(X&&X.d){xhead();if(!XV.paused)xmsync()}};
 function xhead(t){if(t==null)t=XV.currentTime*1000;$('xph').style.left=(X.d?t/X.d*100:0)+'%';$('xtime').innerHTML=xfmt(t)+' <em>/ '+xfmt(X.d)+'</em>'}
 function xfollow(){const s=$('xsc'),x=XV.currentTime/(XV.duration||1)*$('xin').offsetWidth+20;if(x<s.scrollLeft+10||x>s.scrollLeft+s.clientWidth-30)s.scrollLeft=x-s.clientWidth/2}
 // ---- film strip ----
@@ -1496,7 +1517,7 @@ $('xclrcut').onclick=()=>{X.cuts=[];X.sel=-1;xdraw();xinfo()};
 const xzoom=f=>{X.zoom=Math.max(1,Math.min(8,X.zoom*f));xsize();const s=$('xsc');s.scrollLeft=XV.currentTime/(XV.duration||1)*$('xin').offsetWidth-s.clientWidth/2+20};
 $('xzi').onclick=()=>xzoom(1.6);$('xzo').onclick=()=>xzoom(1/1.6);
 new ResizeObserver(()=>X&&X.d&&xsize()).observe($('xsc'));
-function xui(){if(!X)return;const sp=X.mode=='split',tab=X.tab||X.mode;$('xcutbar').hidden=tab!='cut';$('xsp').hidden=tab!='split';$('xshape').hidden=tab!='crop';$('xcuts').hidden=sp;xinfo();
+function xui(){if(!X)return;const sp=X.mode=='split',tab=X.tab||X.mode;$('xcutbar').hidden=tab!='cut';$('xsp').hidden=tab!='split';$('xshape').hidden=tab!='crop';$('xmu').hidden=tab!='music';$('xtp').hidden=tab!='trans';if(tab=='music')xmuDraw();if(tab=='trans')xtpDraw();$('xcuts').hidden=sp;xinfo();
  $('xpts').textContent=X.pts.length?X.pts.map(xfmt).join(', ')+' → '+(X.pts.length+1)+' clips':'Move to a point, then tap Split here';
  document.querySelectorAll('#xmodes button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
  document.querySelectorAll('#xshape button').forEach(b=>b.classList.toggle('on',b.dataset.s==X.shape));
@@ -1505,7 +1526,7 @@ function xui(){if(!X)return;const sp=X.mode=='split',tab=X.tab||X.mode;$('xcutba
 function xlayout(){if(!X||!XV.videoWidth)return;const s=$('xstage'),W=s.clientWidth-32,H=s.clientHeight-32,k=Math.min(W/XV.videoWidth,H/XV.videoHeight),w=XV.videoWidth*k,h=XV.videoHeight*k;
  X.k=X.rot%180?Math.min(W/h,H/w):1;X.w=w;X.h=h;Object.assign($('xwrap').style,{width:w+'px',height:h+'px',left:(s.clientWidth-w)/2+'px',top:(s.clientHeight-h)/2+'px',transform:`rotate(${X.rot}deg) scale(${X.k})`})}
 new ResizeObserver(xlayout).observe($('xstage'));
-$('xmodes').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.t){X.tab=b.dataset.t;if(X.tab!='crop')X.mode=X.tab;xdraw();xui()}};
+$('xmodes').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.t){X.tab=b.dataset.t;if(X.tab=='cut'||X.tab=='split')X.mode=X.tab;xdraw();xui();b.scrollIntoView({inline:'center',block:'nearest'})}};
 $('xshape').onclick=e=>{const b=e.target.closest('button');if(!b)return;X.shape=b.dataset.s;const r=+X.shape;
  if(X.shape=='0')X.box={x:0,y:0,w:1,h:1};else if(!r)X.box={x:.1,y:.1,w:.8,h:.8};
  else{const want=X.rot%180?1/r:r,v=XV.videoWidth/XV.videoHeight||1,w=Math.min(1,want/v),h=Math.min(1,v/want);X.box={x:(1-w)/2,y:(1-h)/2,w,h}}xui()};
@@ -1526,17 +1547,66 @@ function xplan(){const{d,mode,pts,cuts}=X,seg=(from,to)=>({from,to:to>=d?-1:to})
  if(!cuts.length)return[{segments:[seg(0,d)]}];
  const s=[];let at=0;for(const k of cuts){if(k.a-at>=100)s.push(seg(at,k.a));at=k.b}
  if(d-at>=100)s.push(seg(at,d));return s.length?[{segments:s}]:[]}
+
+// ---- music and transitions (shared by the editor and Join)
+const MI='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';
+const XM=new Audio();XM.loop=true;XM.preload='auto';let MP=null,MS=null;
+const msize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function mstop(){if(MP){MP.pause();MP=null}}
+function mclose(){mstop();MS=null;$('xms').hidden=true}
+async function musicSheet(cb){MS={cb,list:[],shown:[],pv:-1};$('xms').hidden=false;$('xmq').value='';$('xml').innerHTML='<p class="xmh">Looking for songs…</p>';
+ try{const r=await FX.search({path:st.roots[0].path,hidden:false,exts:[...AUD],max:1500});if(!MS)return;
+  MS.list=(r.files||[]).filter(f=>AUD.has((f.name.split('.').pop()||'').toLowerCase())).sort((a,b)=>(b.mtime||0)-(a.mtime||0))}catch(e){}
+ if(MS)mdraw()}
+function mdraw(){if(!MS)return;const q=$('xmq').value.trim().toLowerCase(),l=$('xml');
+ MS.shown=MS.list.filter(f=>!q||f.name.toLowerCase().includes(q)).slice(0,300);l.textContent='';
+ if(!MS.shown.length){l.innerHTML='<p class="xmh">'+(MS.list.length?'No songs match':'No songs found on this phone')+'</p>';return}
+ MS.shown.forEach((f,i)=>{const r=document.createElement('div');r.className='xmr';r.dataset.i=i;
+  r.innerHTML='<button class="xpv" data-i="'+i+'" aria-label="Preview">'+XI.play.replace(/width="26" height="26"/,'width="20" height="20"')+'</button><div><b></b><small></small></div>';
+  r.querySelector('b').textContent=f.name;r.querySelector('small').textContent=msize(f.size||0)+' · '+parent(f.path).split('/').pop();l.append(r)})}
+$('xmq').oninput=mdraw;$('xmsx').onclick=mclose;
+$('xml').onclick=e=>{if(!MS)return;const row=e.target.closest('.xmr');if(!row)return;const f=MS.shown[+row.dataset.i];if(!f)return;
+ if(e.target.closest('.xpv')){if(MP&&MS.pv==+row.dataset.i){mstop();MS.pv=-1;return}mstop();MS.pv=+row.dataset.i;MP=new Audio(url(f.path));MP.play().catch(()=>{});MP.onended=()=>{MS&&(MS.pv=-1)};return}
+ const cb=MS.cb;mclose();cb(f)};
+// editor: music tab
+function xout(t){if(X.mode!='cut')return t;let o=t;for(const k of X.cuts){if(t>=k.b)o-=k.b-k.a;else if(t>k.a)o-=t-k.a}return Math.max(0,o)}
+function xmsync(){const m=X&&X.music;if(!m||XV.paused){XM.pause();return}const d=XM.duration;let p=xout(XV.currentTime*1000)/1000;if(d>0&&isFinite(d))p%=d;
+ if(Math.abs(XM.currentTime-p)>.3)try{XM.currentTime=p}catch(e){}XM.play().catch(()=>{})}
+function xmuApply(){if(!X)return;const m=X.music;XV.volume=m?m.orig/100:1;
+ if(!m){XM.pause();XM.removeAttribute('src');delete XM.dataset.p;return}
+ if(XM.dataset.p!==m.path){XM.dataset.p=m.path;XM.src=url(m.path)}XM.volume=m.vol/100;if(!XV.paused)xmsync()}
+function xmuDraw(){if(!X)return;const m=X.music,el=$('xmu');
+ if(!m){el.innerHTML='<div class="xb"><button id="xmpick">'+MI+'Choose music</button></div><small>Add a song from your phone. It plays under the video.</small>';return}
+ el.innerHTML='<div class="xmn"><b></b><button id="xmpick">Change</button><button id="xmrm">Remove</button></div>'
+ +'<label class="xsl">Music<input id="xmv" type="range" min="0" max="100" value="'+m.vol+'"><em id="xmvv">'+m.vol+'%</em></label>'
+ +'<label class="xsl">Video sound<input id="xov" type="range" min="0" max="100" value="'+m.orig+'"><em id="xovv">'+m.orig+'%</em></label>'
+ +'<label class="xck"><input id="xmf" type="checkbox"'+(m.fade?' checked':'')+'>Fade out at the end</label>';el.querySelector('b').textContent=m.name}
+$('xmu').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;
+ if(b.id=='xmpick')musicSheet(f=>{if(!X)return;const o=X.music||{vol:80,orig:100,fade:true};X.music={...o,path:f.path,name:f.name};xmuApply();xmuDraw()});
+ if(b.id=='xmrm'){X.music=null;xmuApply();xmuDraw()}};
+$('xmu').oninput=e=>{const m=X&&X.music;if(!m)return;const t=e.target;
+ if(t.id=='xmv'){m.vol=+t.value;$('xmvv').textContent=m.vol+'%'}else if(t.id=='xov'){m.orig=+t.value;$('xovv').textContent=m.orig+'%'}else if(t.id=='xmf')m.fade=t.checked;xmuApply()};
+// editor: transition tab
+function xtpDraw(){if(!X)return;const t=X.tr;document.querySelectorAll('#xtt button').forEach(b=>b.classList.toggle('on',b.dataset.tt==t.type));
+ $('xtl').value=Math.round(t.ms/100);$('xtl').disabled=t.type=='none';$('xtv').textContent=(t.ms/1000).toFixed(1)+'s';
+ $('xth').textContent=({none:'No transition where clips join.',fade:'Dips to black where clips join, and fades in at the start and out at the end.',slide:'The clip slides out and the next one slides in.',zoom:'Each clip zooms and fades away, and the next zooms in.'})[t.type]+(t.type!='none'&&X.mode=='cut'&&!X.cuts.length?' Make a cut to see it between clips.':'')}
+$('xtt').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;X.tr.type=b.dataset.tt;xtpDraw()};
+$('xtl').oninput=e=>{if(!X)return;X.tr.ms=+e.target.value*100;$('xtv').textContent=(X.tr.ms/1000).toFixed(1)+'s'};
+// join: transition and music
+function jopt(){if(!J)return;$('jtr').value=J.tr;$('jmusic').textContent=J.music?'♪ '+J.music.name+'  ✕':'♪ Add music'}
+$('jtr').onchange=e=>{if(J)J.tr=e.target.value};
+$('jmusic').onclick=()=>{if(!J||J.busy)return;if(J.music){J.music=null;jopt();return}musicSheet(f=>{if(J){J.music={path:f.path,name:f.name};jopt()}})};
 $('xsave').onclick=async()=>{if(!X.d||X.busy)return;const parts=xplan(),crop=X.shape=='0'?null:X.box;
  if(!parts)return toast('Add a split point first');
  if(!parts.length)return toast('Everything is cut out');
- if(X.mode=='cut'&&!X.cuts.length&&!crop&&!X.rot&&!X.mute)return toast('Nothing has been changed yet');
+ if(X.mode=='cut'&&!X.cuts.length&&!crop&&!X.rot&&!X.mute&&!X.music&&X.tr.type=='none')return toast('Nothing has been changed yet');
  const x=X;x.busy=true;XV.pause();$('xbusy').hidden=false;$('xmsg').textContent='Saving…';$('xprog').removeAttribute('value');
  const t=setInterval(async()=>{try{const r=await VE().progress();if(r.percent!=null)$('xprog').value=r.percent;$('xmsg').textContent=parts.length>1?`Saving clip ${Math.min(r.part,parts.length)} of ${parts.length}…`:'Saving…'}catch(e){}},500);
- try{const r=await VE().export({path:x.f.path,parts,crop,rotate:x.rot,mute:x.mute});toast('Saved '+r.files.join(', '));rf()}catch(e){toast((e&&e.message)||'Could not save')}
+ try{const r=await VE().export({path:x.f.path,parts,crop,rotate:x.rot,mute:x.mute,transition:x.tr.type=='none'?null:x.tr,music:x.music?{path:x.music.path,volume:x.music.vol/100,orig:x.music.orig/100,fade:x.music.fade}:null});toast('Saved '+r.files.join(', '));rf()}catch(e){toast((e&&e.message)||'Could not save')}
  clearInterval(t);x.busy=false;$('xbusy').hidden=true};
 $('xstop').onclick=()=>VE().cancel();
 $('xgrab').onclick=async()=>{XV.pause();try{const r=await VE().frame({path:X.f.path,at:Math.round(XV.currentTime*1000)});toast('Saved '+r.file);rf()}catch(e){toast((e&&e.message)||'Could not grab the frame')}};
-function xclose(){if(X&&X.busy){if(confirm('Stop saving?'))VE().cancel();return}XV.pause();XV.removeAttribute('src');XV.load();X=null;$('VX').hidden=true}
+function xclose(){if(X&&X.busy){if(confirm('Stop saving?'))VE().cancel();return}XV.pause();XM.pause();XM.removeAttribute('src');delete XM.dataset.p;XV.removeAttribute('src');XV.load();X=null;$('VX').hidden=true}
 $('xx').onclick=xclose;
 // ---- open files / folders from other apps (set as default app) ----
 const MIMEX={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/x-matroska':'mkv','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav','application/pdf':'pdf','text/plain':'txt','text/html':'html','text/csv':'csv','application/json':'json','application/zip':'zip','application/x-zip-compressed':'zip','application/x-zip':'zip','multipart/x-zip':'zip','application/x-compressed':'zip','application/vnd.android.package-archive':'apk','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx'};
