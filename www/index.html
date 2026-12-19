@@ -588,7 +588,7 @@ let tm,lp=0;const L=$('list');
 L.addEventListener('touchstart',e=>{const i=e.target.closest('.it');if(!i||st.zip)return;lp=0;tm=setTimeout(()=>{if(PICK&&!PICK.multi)return;lp=1;st.sel.add(i.dataset.p);render();navigator.vibrate&&navigator.vibrate(20)},450)},{passive:true});
 ['touchend','touchmove','touchcancel'].forEach(t=>L.addEventListener(t,()=>clearTimeout(tm),{passive:true}));
 L.addEventListener('click',e=>{if(st.home){const h=e.target.closest('.hm');if(h)homeTap(h);return}if(lp){lp=0;return}const i=e.target.closest('.it');if(!i)return;const p=i.dataset.p,f=L._a.find(x=>x.path==p);
- if(st.zip){zipTap(f)}else if(st.sel.size){st.sel.has(p)?st.sel.delete(p):st.sel.add(p);render()}else if(f.dir)go(p);else if(PICK&&PICK.join){if(p!=PICK.base){st.sel.add(p);render()}}else if(PICK)pickDone([p]);else view(f)});
+ if(st.zip){zipTap(f)}else if(st.sel.size){st.sel.has(p)?st.sel.delete(p):st.sel.add(p);render()}else if(f.dir)go(p);else if(PICK&&(PICK.join||PICK.multi)){if(p!=PICK.base){st.sel.has(p)?st.sel.delete(p):st.sel.add(p);render()}}else if(PICK)pickDone([p]);else view(f)});
 $('crumbs').onclick=e=>{if(vlp){vlp=0;return}if(st.zip){zipBack();return}const s=e.target.closest('span');if(s&&s.dataset.p)go(s.dataset.p)};
 $('bar').onclick=async e=>{const a=e.target.dataset.a,P=[...st.sel];if(!a)return;
  if(a=='all'){st.items.forEach(f=>st.sel.add(f.path));render()}
