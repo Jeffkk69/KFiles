@@ -356,49 +356,86 @@ public class VideoEditPlugin extends Plugin {
     // ---------------------------------------------------------- transitions
 
     /**
-     * The effects for clip i of n with a transition at its start and end. "fade" dips to black at every
-     * join and also fades in/out at the very start and end; "slide" and "zoom" only act where clips meet.
+     * The effects for clip i of n with a transition at its start and end. Clips are played one after the
+     * other, so every transition is made of two halves: the clip leaving (out) and the next one arriving (in).
+     * fade and flash dip to black / white and also act at the very start and end of the video; the rest
+     * (zoom, whip, shutter, pop, rise) only act where clips meet.
      * Each clip gets its own timer, started on its first frame, so it does not matter whether the
      * presentation times it is given are relative to the clip or to the whole video.
      */
     private static List<Effect> withTransition(List<Effect> base, String type, long ms, int i, int n, long durMs) {
         List<Effect> l = new ArrayList<>(base);
         if (type == null || "none".equals(type)) return l;
-        boolean fade = "fade".equals(type);
-        boolean in = i > 0 || fade, out = i < n - 1 || fade;
+        final boolean dip = "fade".equals(type) || "flash".equals(type);
+        boolean in = i > 0 || dip, out = i < n - 1 || dip;
         if (!in && !out) return l;
         long dur = durMs * 1000L;
         long half = Math.max(40_000L, Math.min(ms * 500L, dur / 2));
         final Ramp r = new Ramp(dur, half, in, out);
-        if ("slide".equals(type)) {
+        final String ty = type;
+
+        // geometry (movement / scale)
+        if (!dip) {
             l.add(new MatrixTransformation() {
                 @Override
                 public android.graphics.Matrix getMatrix(long t) {
+                    float pi = r.in(t), po = r.out(t), p = Math.max(pi, po);
                     android.graphics.Matrix m = new android.graphics.Matrix();
-                    m.postTranslate(2f * r.in(t) - 2f * r.out(t), 0f);
+                    switch (ty) {
+                        case "zoom": {            // punch in on the way out, settle from a close-up on the way in
+                            float s = 1f + 0.6f * p;
+                            m.postScale(s, s);
+                            break;
+                        }
+                        case "whip": {            // fast sideways whip, stretched like motion blur
+                            float stretch = 1f + 0.5f * p;
+                            m.postScale(stretch, 1f);
+                            m.postTranslate(2.2f * pi - 2.2f * po, 0f);
+                            break;
+                        }
+                        case "shutter": {         // squashes to a line and opens again, like an old TV
+                            m.postScale(1f, Math.max(0.012f, 1f - p));
+                            break;
+                        }
+                        case "pop": {             // shrinks in from small, grows away
+                            float s = 1f - 0.4f * pi + 0.4f * po;
+                            m.postScale(s, s);
+                            break;
+                        }
+                        case "rise": {            // new clip rises from below, old one lifts away
+                            m.postTranslate(0f, -2.2f * pi + 2.2f * po);
+                            break;
+                        }
+                        default: break;
+                    }
                     return m;
                 }
             });
-        } else {
-            if ("zoom".equals(type)) {
-                l.add(new MatrixTransformation() {
-                    @Override
-                    public android.graphics.Matrix getMatrix(long t) {
-                        float s = 1f + 0.45f * Math.max(r.in(t), r.out(t));
-                        android.graphics.Matrix m = new android.graphics.Matrix();
-                        m.postScale(s, s);
-                        return m;
-                    }
-                });
-            }
-            l.add(new RgbMatrix() {
-                @Override
-                public float[] getMatrix(long t, boolean useHdr) {
-                    float k = 1f - Math.max(r.in(t), r.out(t));
-                    return new float[]{k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1};
-                }
-            });
         }
+
+        // colour (dips and fades)
+        l.add(new RgbMatrix() {
+            @Override
+            public float[] getMatrix(long t, boolean useHdr) {
+                float p = Math.max(r.in(t), r.out(t));
+                if ("flash".equals(ty)) {       // dip to white: scale towards 0 and add white
+                    float w = p * p * (3f - 2f * p);
+                    float k = 1f - w;
+                    return new float[]{k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, w, w, w, 1};
+                }
+                float k;
+                switch (ty) {
+                    case "fade": k = 1f - p; break;
+                    case "zoom": k = 1f - p * p; break;
+                    case "whip": k = 1f - 0.35f * p; break;
+                    case "shutter": k = 1f - 0.6f * p * p; break;
+                    case "pop": k = 1f - p; break;
+                    case "rise": k = 1f - 0.4f * p; break;
+                    default: k = 1f;
+                }
+                return new float[]{k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1};
+            }
+        });
         return l;
     }
 
