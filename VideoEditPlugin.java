@@ -1,9 +1,7 @@
 package APP_PACKAGE;
 
 import android.content.Context;
-import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.media.MediaMetadataRetriever;
@@ -44,7 +42,6 @@ public class VideoEditPlugin extends Plugin {
     private File current;
     private final List<File> made = new ArrayList<>();
     private boolean joinMuted;
-    private final List<File> temps = new ArrayList<>();   // silent filler files, deleted when the job ends
 
     @PluginMethod(returnType = PluginMethod.RETURN_PROMISE)
     public void export(PluginCall c) {
@@ -250,14 +247,15 @@ public class VideoEditPlugin extends Plugin {
 
     private List<AudioProcessor> audioFx(float orig) {
         List<AudioProcessor> l = new ArrayList<>();
-        if (orig < 0.999f) l.add(new AudioGain(Math.max(0f, orig), 0, 0));
+        if (orig < 0.999f) l.add(new AudioGain(Math.max(0f, orig), 0, 0, 0));
         return l;
     }
 
     /**
      * The video, plus the music mixed under it between startMs and endMs of the finished video.
-     * The song is cut to that length (repeated if shorter) and fades out at its end if asked. Before
-     * startMs the music track holds a silent filler so the song begins at the right moment.
+     * The song is cut to that length (repeated if shorter) and fades out at its end if asked. To start
+     * later than the beginning, the first song item is held back by that much silence inside its own
+     * audio processing, so the music track never changes format.
      */
     private Composition compose(List<EditedMediaItem> items, JSONObject mu, long totalMs, long startMs, long endMs) throws Exception {
         EditedMediaItemSequence video = new EditedMediaItemSequence(items);
@@ -273,10 +271,6 @@ public class VideoEditPlugin extends Plugin {
         float vol = (float) Math.max(0, Math.min(1, mu.optDouble("volume", 0.8)));
         boolean fade = mu.optBoolean("fade", true);
         List<EditedMediaItem> songs = new ArrayList<>();
-        if (start > 0) {
-            MediaItem gap = new MediaItem.Builder().setUri(Uri.fromFile(silence(start))).build();
-            songs.add(new EditedMediaItem.Builder(gap).setRemoveVideo(true).build());
-        }
         for (long left = want; left > 0 && songs.size() < 300; ) {
             long take = Math.min(songMs, left);
             boolean last = left - take <= 0;
@@ -285,7 +279,8 @@ public class VideoEditPlugin extends Plugin {
             MediaItem item = new MediaItem.Builder().setUri(Uri.fromFile(song)).setClippingConfiguration(clip.build()).build();
             List<AudioProcessor> fx = new ArrayList<>();
             long fadeUs = last && fade ? Math.min(1_500_000L, take * 500L) : 0;
-            if (vol < 0.999f || fadeUs > 0) fx.add(new AudioGain(vol, take * 1000L - fadeUs, fadeUs));
+            long delayUs = songs.isEmpty() ? start * 1000L : 0;   // the song begins 'start' into the video
+            if (vol < 0.999f || fadeUs > 0 || delayUs > 0) fx.add(new AudioGain(vol, take * 1000L - fadeUs, fadeUs, delayUs));
             songs.add(new EditedMediaItem.Builder(item).setRemoveVideo(true)
                     .setEffects(new Effects(fx, new ArrayList<Effect>())).build());
             left -= take;
@@ -293,40 +288,19 @@ public class VideoEditPlugin extends Plugin {
         return new Composition.Builder(video, new EditedMediaItemSequence(songs)).build();
     }
 
-    /** A silent 44.1 kHz stereo WAV file of the given length. */
-    private File silence(long ms) throws IOException {
-        int rate = 44100, ch = 2;
-        long data = ms * rate / 1000 * ch * 2;
-        File f = File.createTempFile("gap", ".wav", getContext().getCacheDir());
-        temps.add(f);
-        try (FileOutputStream o = new FileOutputStream(f)) {
-            ByteBuffer h = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
-            h.put("RIFF".getBytes()).putInt((int) (36 + data)).put("WAVE".getBytes()).put("fmt ".getBytes())
-                    .putInt(16).putShort((short) 1).putShort((short) ch).putInt(rate).putInt(rate * ch * 2)
-                    .putShort((short) (ch * 2)).putShort((short) 16).put("data".getBytes()).putInt((int) data);
-            o.write(h.array());
-            byte[] zeros = new byte[65536];
-            for (long left = data; left > 0; ) {
-                int n = (int) Math.min(zeros.length, left);
-                o.write(zeros, 0, n);
-                left -= n;
-            }
-        }
-        return f;
-    }
-
     /** Volume, optionally fading to silence from fadeStartUs over fadeLenUs. 16-bit or float PCM. */
     @androidx.annotation.OptIn(markerClass = UnstableApi.class)
     private static final class AudioGain extends BaseAudioProcessor {
         private final float gain;
-        private final long fadeStartUs, fadeLenUs;
+        private final long fadeStartUs, fadeLenUs, delayUs;
         private int rate = 44100, channels = 2, encoding = C.ENCODING_PCM_16BIT;
-        private long frames;
+        private long frames, delayLeft;
 
-        AudioGain(float gain, long fadeStartUs, long fadeLenUs) {
+        AudioGain(float gain, long fadeStartUs, long fadeLenUs, long delayUs) {
             this.gain = gain;
             this.fadeStartUs = fadeStartUs;
             this.fadeLenUs = fadeLenUs;
+            this.delayUs = delayUs;
         }
 
         @Override
@@ -343,9 +317,18 @@ public class VideoEditPlugin extends Plugin {
         public void queueInput(ByteBuffer in) {
             int size = in.remaining();
             if (size == 0) return;
-            ByteBuffer out = replaceOutputBuffer(size);
             boolean pcm16 = encoding == C.ENCODING_PCM_16BIT;
             int frameBytes = (pcm16 ? 2 : 4) * channels;
+            if (delayLeft > 0) {
+                // hold the song back: give out a stretch of silence and leave the input untouched for the next call
+                int n = (int) Math.min(delayLeft, 8192);
+                ByteBuffer quiet = replaceOutputBuffer(n * frameBytes);
+                for (int i = 0; i < n * frameBytes; i++) quiet.put((byte) 0);
+                quiet.flip();
+                delayLeft -= n;
+                return;
+            }
+            ByteBuffer out = replaceOutputBuffer(size);
             while (in.remaining() >= frameBytes) {
                 float g = gain;
                 if (fadeLenUs > 0) {
@@ -367,7 +350,7 @@ public class VideoEditPlugin extends Plugin {
         }
 
         @Override
-        protected void onFlush() { frames = 0; }
+        protected void onFlush() { frames = 0; delayLeft = delayUs * rate / 1_000_000L; }
     }
 
     // ---------------------------------------------------------- transitions
@@ -449,8 +432,6 @@ public class VideoEditPlugin extends Plugin {
         call = null;
         running = null;
         current = null;
-        for (File t : temps) t.delete();
-        temps.clear();
         keepAwake(false);
         if (error != null) { c.reject(error); return; }
         JSArray names = new JSArray();
