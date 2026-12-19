@@ -72,9 +72,11 @@ public class VideoEditPlugin extends Plugin {
             if (rotate != 0) video.add(new ScaleAndRotateTransformation.Builder().setRotationDegrees(360 - rotate).build());
 
             JSONArray segments = parts.getJSONObject(index).getJSONArray("segments");
-            JSONObject tr = call.getData().optJSONObject("transition");
-            String ttype = tr == null ? "none" : tr.optString("type", "none");
-            long tms = tr == null ? 600 : tr.optLong("ms", 600);
+            // transitions: each segment may carry "tr" (the transition between it and the next one);
+            // "ends" is the fade at the very start and end. Older calls send one global "transition" instead.
+            Tx global = txOf(call.getData().optJSONObject("transition"));
+            Tx ends = call.getData().has("ends") ? txOf(call.getData().optJSONObject("ends"))
+                    : (global != null && global.dip() ? global : null);
             JSONObject mu = musicOf();
             float orig = mu == null ? 1f : (float) mu.optDouble("orig", 1.0);
 
@@ -109,9 +111,11 @@ public class VideoEditPlugin extends Plugin {
                         .setStartPositionMs(s.getLong("from"));
                 if (s.getLong("to") >= 0) clip.setEndPositionMs(s.getLong("to"));
                 MediaItem item = new MediaItem.Builder().setUri(Uri.fromFile(src)).setClippingConfiguration(clip.build()).build();
+                Tx tin = i > 0 ? joinTx(segments.getJSONObject(i - 1), global) : ends;
+                Tx tout = i < n - 1 ? joinTx(s, global) : ends;
                 items.add(new EditedMediaItem.Builder(item)
                         .setRemoveAudio(call.getBoolean("mute", false))
-                        .setEffects(new Effects(audioFx(orig), withTransition(video, ttype, tms, i, n, len[i])))
+                        .setEffects(new Effects(audioFx(orig), withTransition(video, tin, tout, len[i])))
                         .build());
             }
 
@@ -178,9 +182,8 @@ public class VideoEditPlugin extends Plugin {
             boolean mute = withAudio < paths.length();
             joinMuted = mute && withAudio > 0;
 
-            JSONObject tr = call.getData().optJSONObject("transition");
-            String ttype = tr == null ? "none" : tr.optString("type", "none");
-            long tms = tr == null ? 600 : tr.optLong("ms", 600);
+            Tx g = txOf(call.getData().optJSONObject("transition"));
+            Tx gEnds = g != null && g.dip() ? g : null;
             JSONObject mu = musicOf();
             float orig = mu == null ? 1f : (float) mu.optDouble("orig", 1.0);
             int count = paths.length();
@@ -195,7 +198,7 @@ public class VideoEditPlugin extends Plugin {
                 MediaItem item = MediaItem.fromUri(Uri.fromFile(f));
                 items.add(new EditedMediaItem.Builder(item)
                         .setRemoveAudio(mute)
-                        .setEffects(new Effects(audioFx(orig), withTransition(video, ttype, tms, i, count, d)))
+                        .setEffects(new Effects(audioFx(orig), withTransition(video, i > 0 ? g : gEnds, i < count - 1 ? g : gEnds, d)))
                         .build());
             }
 
@@ -355,85 +358,102 @@ public class VideoEditPlugin extends Plugin {
 
     // ---------------------------------------------------------- transitions
 
+    /** One transition: its name and its total length (both halves together). */
+    private static final class Tx {
+        final String type; final long ms;
+        Tx(String type, long ms) { this.type = type; this.ms = ms; }
+        boolean dip() { return "fade".equals(type) || "flash".equals(type); }
+    }
+
+    private static Tx txOf(JSONObject o) {
+        if (o == null) return null;
+        String t = o.optString("type", "none");
+        return "none".equals(t) ? null : new Tx(t, o.optLong("ms", 600));
+    }
+
+    /** The transition after this segment: its own "tr" if it has one, else the global one. */
+    private static Tx joinTx(JSONObject seg, Tx global) {
+        return seg.has("tr") ? txOf(seg.optJSONObject("tr")) : global;
+    }
+
+    /** Movement / scale for one half of a transition. p: 0 = shown normally, 1 = fully hidden. */
+    private static void geometry(android.graphics.Matrix m, String ty, float p, boolean arriving) {
+        switch (ty) {
+            case "zoom":                       // punch in on the way out, settle from a close-up on the way in
+                m.postScale(1f + 0.6f * p, 1f + 0.6f * p);
+                break;
+            case "whip":                       // fast sideways whip, stretched like motion blur
+                m.postScale(1f + 0.5f * p, 1f);
+                m.postTranslate(arriving ? 2.2f * p : -2.2f * p, 0f);
+                break;
+            case "shutter":                    // squashes to a line and opens again, like an old TV
+                m.postScale(1f, Math.max(0.012f, 1f - p));
+                break;
+            case "pop": {                      // shrinks in from small, grows away
+                float s = arriving ? 1f - 0.4f * p : 1f + 0.4f * p;
+                m.postScale(s, s);
+                break;
+            }
+            case "rise":                       // new clip rises from below, old one lifts away
+                m.postTranslate(0f, arriving ? -2.2f * p : 2.2f * p);
+                break;
+            default: break;
+        }
+    }
+
+    private static float[] colour(String ty, float p) {
+        if ("flash".equals(ty)) {              // dip to white: scale towards 0 and add white
+            float w = p * p * (3f - 2f * p);
+            float k = 1f - w;
+            return new float[]{k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, w, w, w, 1};
+        }
+        float k;
+        switch (ty) {
+            case "fade": k = 1f - p; break;
+            case "zoom": k = 1f - p * p; break;
+            case "whip": k = 1f - 0.35f * p; break;
+            case "shutter": k = 1f - 0.6f * p * p; break;
+            case "pop": k = 1f - p; break;
+            case "rise": k = 1f - 0.4f * p; break;
+            default: k = 1f;
+        }
+        return new float[]{k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1};
+    }
+
     /**
-     * The effects for clip i of n with a transition at its start and end. Clips are played one after the
-     * other, so every transition is made of two halves: the clip leaving (out) and the next one arriving (in).
-     * fade and flash dip to black / white and also act at the very start and end of the video; the rest
-     * (zoom, whip, shutter, pop, rise) only act where clips meet.
+     * The effects for one clip. tin is the transition arriving at its start (null = none) and tout the one
+     * leaving at its end; they can be different kinds. Clips play one after the other, so every transition
+     * is two halves: the clip leaving (out) and the next one arriving (in).
      * Each clip gets its own timer, started on its first frame, so it does not matter whether the
      * presentation times it is given are relative to the clip or to the whole video.
      */
-    private static List<Effect> withTransition(List<Effect> base, String type, long ms, int i, int n, long durMs) {
+    private static List<Effect> withTransition(List<Effect> base, Tx tin, Tx tout, long durMs) {
         List<Effect> l = new ArrayList<>(base);
-        if (type == null || "none".equals(type)) return l;
-        final boolean dip = "fade".equals(type) || "flash".equals(type);
-        boolean in = i > 0 || dip, out = i < n - 1 || dip;
-        if (!in && !out) return l;
+        if (tin == null && tout == null) return l;
         long dur = durMs * 1000L;
-        long half = Math.max(40_000L, Math.min(ms * 500L, dur / 2));
-        final Ramp r = new Ramp(dur, half, in, out);
-        final String ty = type;
-
-        // geometry (movement / scale)
-        if (!dip) {
+        long hin = tin == null ? 0 : Math.max(40_000L, Math.min(tin.ms * 500L, dur / 2));
+        long hout = tout == null ? 0 : Math.max(40_000L, Math.min(tout.ms * 500L, dur / 2));
+        final Ramp r = new Ramp(dur, hin, hout, tin != null, tout != null);
+        final String a = tin == null ? "" : tin.type, b = tout == null ? "" : tout.type;
+        if ((tin != null && !tin.dip()) || (tout != null && !tout.dip())) {
             l.add(new MatrixTransformation() {
                 @Override
                 public android.graphics.Matrix getMatrix(long t) {
-                    float pi = r.in(t), po = r.out(t), p = Math.max(pi, po);
+                    float pi = r.in(t), po = r.out(t);
                     android.graphics.Matrix m = new android.graphics.Matrix();
-                    switch (ty) {
-                        case "zoom": {            // punch in on the way out, settle from a close-up on the way in
-                            float s = 1f + 0.6f * p;
-                            m.postScale(s, s);
-                            break;
-                        }
-                        case "whip": {            // fast sideways whip, stretched like motion blur
-                            float stretch = 1f + 0.5f * p;
-                            m.postScale(stretch, 1f);
-                            m.postTranslate(2.2f * pi - 2.2f * po, 0f);
-                            break;
-                        }
-                        case "shutter": {         // squashes to a line and opens again, like an old TV
-                            m.postScale(1f, Math.max(0.012f, 1f - p));
-                            break;
-                        }
-                        case "pop": {             // shrinks in from small, grows away
-                            float s = 1f - 0.4f * pi + 0.4f * po;
-                            m.postScale(s, s);
-                            break;
-                        }
-                        case "rise": {            // new clip rises from below, old one lifts away
-                            m.postTranslate(0f, -2.2f * pi + 2.2f * po);
-                            break;
-                        }
-                        default: break;
-                    }
+                    if (pi > 0 && pi >= po) geometry(m, a, pi, true);
+                    else if (po > 0) geometry(m, b, po, false);
                     return m;
                 }
             });
         }
-
-        // colour (dips and fades)
         l.add(new RgbMatrix() {
             @Override
             public float[] getMatrix(long t, boolean useHdr) {
-                float p = Math.max(r.in(t), r.out(t));
-                if ("flash".equals(ty)) {       // dip to white: scale towards 0 and add white
-                    float w = p * p * (3f - 2f * p);
-                    float k = 1f - w;
-                    return new float[]{k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, w, w, w, 1};
-                }
-                float k;
-                switch (ty) {
-                    case "fade": k = 1f - p; break;
-                    case "zoom": k = 1f - p * p; break;
-                    case "whip": k = 1f - 0.35f * p; break;
-                    case "shutter": k = 1f - 0.6f * p * p; break;
-                    case "pop": k = 1f - p; break;
-                    case "rise": k = 1f - 0.4f * p; break;
-                    default: k = 1f;
-                }
-                return new float[]{k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1};
+                float pi = r.in(t), po = r.out(t);
+                if (pi > 0 && pi >= po) return colour(a, pi);
+                if (po > 0) return colour(b, po);
+                return colour("", 0f);
             }
         });
         return l;
@@ -441,11 +461,11 @@ public class VideoEditPlugin extends Plugin {
 
     /** How far into its fade-in / fade-out a clip is (1 = fully hidden, 0 = fully shown), eased. */
     private static final class Ramp {
-        private final long dur, half;
+        private final long dur, hin, hout;
         private final boolean in, out;
         private long t0 = -1;
 
-        Ramp(long dur, long half, boolean in, boolean out) { this.dur = dur; this.half = half; this.in = in; this.out = out; }
+        Ramp(long dur, long hin, long hout, boolean in, boolean out) { this.dur = dur; this.hin = hin; this.hout = hout; this.in = in; this.out = out; }
 
         private long rel(long t) {
             if (t0 < 0 && t > 0) t0 = t;       // a call at time 0 can be a setup call, not the first frame
@@ -454,9 +474,9 @@ public class VideoEditPlugin extends Plugin {
 
         private static float ease(float x) { x = Math.max(0f, Math.min(1f, x)); return x * x * (3f - 2f * x); }
 
-        float in(long t) { return !in ? 0f : ease(1f - (float) rel(t) / half); }
+        float in(long t) { return !in ? 0f : ease(1f - (float) rel(t) / hin); }
 
-        float out(long t) { return !out ? 0f : ease((float) (rel(t) - (dur - half)) / half); }
+        float out(long t) { return !out ? 0f : ease((float) (rel(t) - (dur - hout)) / hout); }
     }
 
     private static int num(String s) {
