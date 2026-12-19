@@ -1,7 +1,9 @@
 package APP_PACKAGE;
 
 import android.content.Context;
+import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.media.MediaMetadataRetriever;
@@ -42,6 +44,7 @@ public class VideoEditPlugin extends Plugin {
     private File current;
     private final List<File> made = new ArrayList<>();
     private boolean joinMuted;
+    private final List<File> temps = new ArrayList<>();   // silent filler files, deleted when the job ends
 
     @PluginMethod(returnType = PluginMethod.RETURN_PROMISE)
     public void export(PluginCall c) {
@@ -90,6 +93,18 @@ public class VideoEditPlugin extends Plugin {
                 total += len[i];
             }
 
+            // where the music starts and stops in the finished video (its range is given in the original's time)
+            long rf = mu == null ? 0 : mu.optLong("from", 0), rt = mu == null ? -1 : mu.optLong("to", -1);
+            if (rt < 0) rt = Long.MAX_VALUE;
+            long musicStart = -1, musicEnd = total, off = 0;
+            for (int i = 0; i < n; i++) {
+                long sf = segments.getJSONObject(i).getLong("from");
+                if (musicStart < 0 && rf <= sf + len[i]) musicStart = off + Math.max(0, rf - sf);
+                if (rt >= sf) musicEnd = off + Math.min(len[i], rt - sf);
+                off += len[i];
+            }
+            if (musicStart < 0) musicStart = total;
+
             List<EditedMediaItem> items = new ArrayList<>();
             for (int i = 0; i < n; i++) {
                 JSONObject s = segments.getJSONObject(i);
@@ -120,7 +135,7 @@ public class VideoEditPlugin extends Plugin {
                     finish("Could not save: " + error.getMessage());
                 }
             }).build();
-            running.start(compose(items, mu, total), current.getAbsolutePath());
+            running.start(compose(items, mu, total, musicStart, musicEnd), current.getAbsolutePath());
         } catch (Exception e) {
             if (current != null && !made.contains(current)) current.delete();
             finish("Could not save: " + e.getMessage());
@@ -204,7 +219,7 @@ public class VideoEditPlugin extends Plugin {
                     finish("Could not join: " + error.getMessage());
                 }
             }).build();
-            running.start(compose(items, mu, total), current.getAbsolutePath());
+            running.start(compose(items, mu, total, 0, total), current.getAbsolutePath());
         } catch (Exception e) {
             if (current != null && !made.contains(current)) current.delete();
             finish("Could not join: " + e.getMessage());
@@ -239,36 +254,65 @@ public class VideoEditPlugin extends Plugin {
         return l;
     }
 
-    /** The video, plus the music (cut to the video's length, repeated if it is shorter) mixed under it. */
-    private Composition compose(List<EditedMediaItem> items, JSONObject mu, long totalMs) throws Exception {
+    /**
+     * The video, plus the music mixed under it between startMs and endMs of the finished video.
+     * The song is cut to that length (repeated if shorter) and fades out at its end if asked. Before
+     * startMs the music track holds a silent filler so the song begins at the right moment.
+     */
+    private Composition compose(List<EditedMediaItem> items, JSONObject mu, long totalMs, long startMs, long endMs) throws Exception {
         EditedMediaItemSequence video = new EditedMediaItemSequence(items);
         if (mu == null) return new Composition.Builder(video).build();
+        long end = Math.min(endMs, totalMs - 100);   // a hair short of the video's end so it never makes it longer
+        long start = startMs < 50 ? 0 : startMs;
+        long want = end - start;
+        if (want < 500) return new Composition.Builder(video).build();
 
         File song = new File(mu.getString("path"));
         long songMs = durMs(song);
         if (songMs <= 0) throw new Exception("Could not read the music file");
         float vol = (float) Math.max(0, Math.min(1, mu.optDouble("volume", 0.8)));
-        long want = Math.max(500, totalMs - 100);   // a hair shorter than the video so it never makes it longer
+        boolean fade = mu.optBoolean("fade", true);
         List<EditedMediaItem> songs = new ArrayList<>();
+        if (start > 0) {
+            MediaItem gap = new MediaItem.Builder().setUri(Uri.fromFile(silence(start))).build();
+            songs.add(new EditedMediaItem.Builder(gap).setRemoveVideo(true).build());
+        }
         for (long left = want; left > 0 && songs.size() < 300; ) {
             long take = Math.min(songMs, left);
+            boolean last = left - take <= 0;
             MediaItem.ClippingConfiguration.Builder clip = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(0);
             if (take < songMs) clip.setEndPositionMs(take);
             MediaItem item = new MediaItem.Builder().setUri(Uri.fromFile(song)).setClippingConfiguration(clip.build()).build();
             List<AudioProcessor> fx = new ArrayList<>();
-            if (vol < 0.999f) fx.add(new AudioGain(vol, 0, 0));
+            long fadeUs = last && fade ? Math.min(1_500_000L, take * 500L) : 0;
+            if (vol < 0.999f || fadeUs > 0) fx.add(new AudioGain(vol, take * 1000L - fadeUs, fadeUs));
             songs.add(new EditedMediaItem.Builder(item).setRemoveVideo(true)
                     .setEffects(new Effects(fx, new ArrayList<Effect>())).build());
             left -= take;
         }
-        Composition.Builder b = new Composition.Builder(video, new EditedMediaItemSequence(songs));
-        if (mu.optBoolean("fade", true)) {
-            long totalUs = totalMs * 1000L, fadeUs = Math.min(1_500_000L, totalUs / 2);
-            List<AudioProcessor> end = new ArrayList<>();
-            end.add(new AudioGain(1f, totalUs - fadeUs, fadeUs));   // fades everything you hear
-            b.setEffects(new Effects(end, new ArrayList<Effect>()));
+        return new Composition.Builder(video, new EditedMediaItemSequence(songs)).build();
+    }
+
+    /** A silent 44.1 kHz stereo WAV file of the given length. */
+    private File silence(long ms) throws IOException {
+        int rate = 44100, ch = 2;
+        long data = ms * rate / 1000 * ch * 2;
+        File f = File.createTempFile("gap", ".wav", getContext().getCacheDir());
+        temps.add(f);
+        try (FileOutputStream o = new FileOutputStream(f)) {
+            ByteBuffer h = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
+            h.put("RIFF".getBytes()).putInt((int) (36 + data)).put("WAVE".getBytes()).put("fmt ".getBytes())
+                    .putInt(16).putShort((short) 1).putShort((short) ch).putInt(rate).putInt(rate * ch * 2)
+                    .putShort((short) (ch * 2)).putShort((short) 16).put("data".getBytes()).putInt((int) data);
+            o.write(h.array());
+            byte[] zeros = new byte[65536];
+            for (long left = data; left > 0; ) {
+                int n = (int) Math.min(zeros.length, left);
+                o.write(zeros, 0, n);
+                left -= n;
+            }
         }
-        return b.build();
+        return f;
     }
 
     /** Volume, optionally fading to silence from fadeStartUs over fadeLenUs. 16-bit or float PCM. */
@@ -405,6 +449,8 @@ public class VideoEditPlugin extends Plugin {
         call = null;
         running = null;
         current = null;
+        for (File t : temps) t.delete();
+        temps.clear();
         keepAwake(false);
         if (error != null) { c.reject(error); return; }
         JSArray names = new JSArray();
