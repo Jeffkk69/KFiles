@@ -1,6 +1,7 @@
 package APP_PACKAGE;
 
 import android.content.Context;
+import java.nio.ByteBuffer;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.media.MediaMetadataRetriever;
@@ -10,11 +11,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.view.WindowManager;
+import androidx.media3.common.C;
 import androidx.media3.common.Effect;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.common.audio.BaseAudioProcessor;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.effect.Crop;
+import androidx.media3.effect.MatrixTransformation;
+import androidx.media3.effect.RgbMatrix;
 import androidx.media3.effect.Presentation;
 import androidx.media3.effect.ScaleAndRotateTransformation;
 import androidx.media3.transformer.*;
@@ -66,9 +71,27 @@ public class VideoEditPlugin extends Plugin {
             int rotate = call.getInt("rotate", 0);   // degrees clockwise
             if (rotate != 0) video.add(new ScaleAndRotateTransformation.Builder().setRotationDegrees(360 - rotate).build());
 
-            List<EditedMediaItem> items = new ArrayList<>();
             JSONArray segments = parts.getJSONObject(index).getJSONArray("segments");
-            for (int i = 0; i < segments.length(); i++) {
+            JSONObject tr = call.getData().optJSONObject("transition");
+            String ttype = tr == null ? "none" : tr.optString("type", "none");
+            long tms = tr == null ? 600 : tr.optLong("ms", 600);
+            JSONObject mu = musicOf();
+            float orig = mu == null ? 1f : (float) mu.optDouble("orig", 1.0);
+
+            // length of every segment (ms), so transitions and the music know where clips end
+            int n = segments.length();
+            long[] len = new long[n];
+            long total = 0, srcDur = -1;
+            for (int i = 0; i < n; i++) {
+                JSONObject s = segments.getJSONObject(i);
+                long to = s.getLong("to");
+                if (to < 0) { if (srcDur < 0) srcDur = durMs(src); to = srcDur; }
+                len[i] = Math.max(1, to - s.getLong("from"));
+                total += len[i];
+            }
+
+            List<EditedMediaItem> items = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
                 JSONObject s = segments.getJSONObject(i);
                 MediaItem.ClippingConfiguration.Builder clip = new MediaItem.ClippingConfiguration.Builder()
                         .setStartPositionMs(s.getLong("from"));
@@ -76,7 +99,7 @@ public class VideoEditPlugin extends Plugin {
                 MediaItem item = new MediaItem.Builder().setUri(Uri.fromFile(src)).setClippingConfiguration(clip.build()).build();
                 items.add(new EditedMediaItem.Builder(item)
                         .setRemoveAudio(call.getBoolean("mute", false))
-                        .setEffects(new Effects(new ArrayList<AudioProcessor>(), video))
+                        .setEffects(new Effects(audioFx(orig), withTransition(video, ttype, tms, i, n, len[i])))
                         .build());
             }
 
@@ -97,7 +120,7 @@ public class VideoEditPlugin extends Plugin {
                     finish("Could not save: " + error.getMessage());
                 }
             }).build();
-            running.start(new Composition.Builder(new EditedMediaItemSequence(items)).build(), current.getAbsolutePath());
+            running.start(compose(items, mu, total), current.getAbsolutePath());
         } catch (Exception e) {
             if (current != null && !made.contains(current)) current.delete();
             finish("Could not save: " + e.getMessage());
@@ -143,14 +166,24 @@ public class VideoEditPlugin extends Plugin {
             boolean mute = withAudio < paths.length();
             joinMuted = mute && withAudio > 0;
 
+            JSONObject tr = call.getData().optJSONObject("transition");
+            String ttype = tr == null ? "none" : tr.optString("type", "none");
+            long tms = tr == null ? 600 : tr.optLong("ms", 600);
+            JSONObject mu = musicOf();
+            float orig = mu == null ? 1f : (float) mu.optDouble("orig", 1.0);
+            int count = paths.length();
+            long total = 0;
             List<EditedMediaItem> items = new ArrayList<>();
-            for (int i = 0; i < paths.length(); i++) {
+            for (int i = 0; i < count; i++) {
+                File f = new File(paths.getString(i));
+                long d = Math.max(1, durMs(f));
+                total += d;
                 List<Effect> video = new ArrayList<>();
                 video.add(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT));
-                MediaItem item = MediaItem.fromUri(Uri.fromFile(new File(paths.getString(i))));
+                MediaItem item = MediaItem.fromUri(Uri.fromFile(f));
                 items.add(new EditedMediaItem.Builder(item)
                         .setRemoveAudio(mute)
-                        .setEffects(new Effects(new ArrayList<AudioProcessor>(), video))
+                        .setEffects(new Effects(audioFx(orig), withTransition(video, ttype, tms, i, count, d)))
                         .build());
             }
 
@@ -171,13 +204,195 @@ public class VideoEditPlugin extends Plugin {
                     finish("Could not join: " + error.getMessage());
                 }
             }).build();
-            running.start(new Composition.Builder(new EditedMediaItemSequence(items)).build(), current.getAbsolutePath());
+            running.start(compose(items, mu, total), current.getAbsolutePath());
         } catch (Exception e) {
             if (current != null && !made.contains(current)) current.delete();
             finish("Could not join: " + e.getMessage());
         } finally {
             try { m.release(); } catch (Exception ignored) {}
         }
+    }
+
+    // ---------------------------------------------------------------- music
+
+    /** The "music" option from the call, or null when there is none. */
+    private JSONObject musicOf() {
+        JSONObject m = call.getData().optJSONObject("music");
+        return m != null && !m.optString("path", "").isEmpty() ? m : null;
+    }
+
+    private static long durMs(File f) {
+        MediaMetadataRetriever m = new MediaMetadataRetriever();
+        try {
+            m.setDataSource(f.getAbsolutePath());
+            return Long.parseLong(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+        } catch (Exception e) {
+            return 0;
+        } finally {
+            try { m.release(); } catch (Exception ignored) {}
+        }
+    }
+
+    private List<AudioProcessor> audioFx(float orig) {
+        List<AudioProcessor> l = new ArrayList<>();
+        if (orig < 0.999f) l.add(new AudioGain(Math.max(0f, orig), 0, 0));
+        return l;
+    }
+
+    /** The video, plus the music (cut to the video's length, repeated if it is shorter) mixed under it. */
+    private Composition compose(List<EditedMediaItem> items, JSONObject mu, long totalMs) throws Exception {
+        EditedMediaItemSequence video = new EditedMediaItemSequence(items);
+        if (mu == null) return new Composition.Builder(video).build();
+
+        File song = new File(mu.getString("path"));
+        long songMs = durMs(song);
+        if (songMs <= 0) throw new Exception("Could not read the music file");
+        float vol = (float) Math.max(0, Math.min(1, mu.optDouble("volume", 0.8)));
+        long want = Math.max(500, totalMs - 100);   // a hair shorter than the video so it never makes it longer
+        List<EditedMediaItem> songs = new ArrayList<>();
+        for (long left = want; left > 0 && songs.size() < 300; ) {
+            long take = Math.min(songMs, left);
+            MediaItem.ClippingConfiguration.Builder clip = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(0);
+            if (take < songMs) clip.setEndPositionMs(take);
+            MediaItem item = new MediaItem.Builder().setUri(Uri.fromFile(song)).setClippingConfiguration(clip.build()).build();
+            List<AudioProcessor> fx = new ArrayList<>();
+            if (vol < 0.999f) fx.add(new AudioGain(vol, 0, 0));
+            songs.add(new EditedMediaItem.Builder(item).setRemoveVideo(true)
+                    .setEffects(new Effects(fx, new ArrayList<Effect>())).build());
+            left -= take;
+        }
+        Composition.Builder b = new Composition.Builder(video, new EditedMediaItemSequence(songs));
+        if (mu.optBoolean("fade", true)) {
+            long totalUs = totalMs * 1000L, fadeUs = Math.min(1_500_000L, totalUs / 2);
+            List<AudioProcessor> end = new ArrayList<>();
+            end.add(new AudioGain(1f, totalUs - fadeUs, fadeUs));   // fades everything you hear
+            b.setEffects(new Effects(end, new ArrayList<Effect>()));
+        }
+        return b.build();
+    }
+
+    /** Volume, optionally fading to silence from fadeStartUs over fadeLenUs. 16-bit or float PCM. */
+    @androidx.annotation.OptIn(markerClass = UnstableApi.class)
+    private static final class AudioGain extends BaseAudioProcessor {
+        private final float gain;
+        private final long fadeStartUs, fadeLenUs;
+        private int rate = 44100, channels = 2, encoding = C.ENCODING_PCM_16BIT;
+        private long frames;
+
+        AudioGain(float gain, long fadeStartUs, long fadeLenUs) {
+            this.gain = gain;
+            this.fadeStartUs = fadeStartUs;
+            this.fadeLenUs = fadeLenUs;
+        }
+
+        @Override
+        protected AudioProcessor.AudioFormat onConfigure(AudioProcessor.AudioFormat in) throws AudioProcessor.UnhandledAudioFormatException {
+            if (in.encoding != C.ENCODING_PCM_16BIT && in.encoding != C.ENCODING_PCM_FLOAT)
+                throw new AudioProcessor.UnhandledAudioFormatException(in);
+            rate = Math.max(1, in.sampleRate);
+            channels = Math.max(1, in.channelCount);
+            encoding = in.encoding;
+            return in;
+        }
+
+        @Override
+        public void queueInput(ByteBuffer in) {
+            int size = in.remaining();
+            if (size == 0) return;
+            ByteBuffer out = replaceOutputBuffer(size);
+            boolean pcm16 = encoding == C.ENCODING_PCM_16BIT;
+            int frameBytes = (pcm16 ? 2 : 4) * channels;
+            while (in.remaining() >= frameBytes) {
+                float g = gain;
+                if (fadeLenUs > 0) {
+                    long us = frames * 1_000_000L / rate;
+                    if (us >= fadeStartUs) g *= Math.max(0f, 1f - (float) (us - fadeStartUs) / fadeLenUs);
+                }
+                frames++;
+                for (int c = 0; c < channels; c++) {
+                    if (pcm16) {
+                        int v = Math.round(in.getShort() * g);
+                        out.putShort((short) Math.max(-32768, Math.min(32767, v)));
+                    } else {
+                        out.putFloat(in.getFloat() * g);
+                    }
+                }
+            }
+            if (in.hasRemaining()) out.put(in);
+            out.flip();
+        }
+
+        @Override
+        protected void onFlush() { frames = 0; }
+    }
+
+    // ---------------------------------------------------------- transitions
+
+    /**
+     * The effects for clip i of n with a transition at its start and end. "fade" dips to black at every
+     * join and also fades in/out at the very start and end; "slide" and "zoom" only act where clips meet.
+     * Each clip gets its own timer, started on its first frame, so it does not matter whether the
+     * presentation times it is given are relative to the clip or to the whole video.
+     */
+    private static List<Effect> withTransition(List<Effect> base, String type, long ms, int i, int n, long durMs) {
+        List<Effect> l = new ArrayList<>(base);
+        if (type == null || "none".equals(type)) return l;
+        boolean fade = "fade".equals(type);
+        boolean in = i > 0 || fade, out = i < n - 1 || fade;
+        if (!in && !out) return l;
+        long dur = durMs * 1000L;
+        long half = Math.max(40_000L, Math.min(ms * 500L, dur / 2));
+        final Ramp r = new Ramp(dur, half, in, out);
+        if ("slide".equals(type)) {
+            l.add(new MatrixTransformation() {
+                @Override
+                public android.graphics.Matrix getMatrix(long t) {
+                    android.graphics.Matrix m = new android.graphics.Matrix();
+                    m.postTranslate(2f * r.in(t) - 2f * r.out(t), 0f);
+                    return m;
+                }
+            });
+        } else {
+            if ("zoom".equals(type)) {
+                l.add(new MatrixTransformation() {
+                    @Override
+                    public android.graphics.Matrix getMatrix(long t) {
+                        float s = 1f + 0.45f * Math.max(r.in(t), r.out(t));
+                        android.graphics.Matrix m = new android.graphics.Matrix();
+                        m.postScale(s, s);
+                        return m;
+                    }
+                });
+            }
+            l.add(new RgbMatrix() {
+                @Override
+                public float[] getMatrix(long t, boolean useHdr) {
+                    float k = 1f - Math.max(r.in(t), r.out(t));
+                    return new float[]{k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1};
+                }
+            });
+        }
+        return l;
+    }
+
+    /** How far into its fade-in / fade-out a clip is (1 = fully hidden, 0 = fully shown), eased. */
+    private static final class Ramp {
+        private final long dur, half;
+        private final boolean in, out;
+        private long t0 = -1;
+
+        Ramp(long dur, long half, boolean in, boolean out) { this.dur = dur; this.half = half; this.in = in; this.out = out; }
+
+        private long rel(long t) {
+            if (t0 < 0 && t > 0) t0 = t;       // a call at time 0 can be a setup call, not the first frame
+            return t0 < 0 ? 0 : Math.max(0, t - t0);
+        }
+
+        private static float ease(float x) { x = Math.max(0f, Math.min(1f, x)); return x * x * (3f - 2f * x); }
+
+        float in(long t) { return !in ? 0f : ease(1f - (float) rel(t) / half); }
+
+        float out(long t) { return !out ? 0f : ease((float) (rel(t) - (dur - half)) / half); }
     }
 
     private static int num(String s) {
