@@ -70,7 +70,7 @@ public class FXPlugin extends Plugin {
       android.content.ClipData cd = new android.content.ClipData(new android.content.ClipDescription("files", ms.toArray(new String[0])), new android.content.ClipData.Item(us.get(0)));
       for (int i = 1; i < us.size(); i++) cd.addItem(new android.content.ClipData.Item(us.get(i)));
       Intent r = new Intent(); r.setClipData(cd);
-      if (us.size() == 1) r.setDataAndType(us.get(0), ms.get(0)); else r.setData(us.get(0));
+      if (us.size() == 1) r.setDataAndType(us.get(0), ms.get(0));   // several files: ClipData only. A data URI here makes browsers take just that one file
       r.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
       // also grant read access to the calling app directly (the browser) so uploads can read the bytes
       String pk = a.getCallingPackage();
