@@ -965,7 +965,7 @@ async function odt(u,b){const x=await(await JSZip.loadAsync(await bytes(u))).fil
 // scanner
 let pages=[],stream,ADJ=null;
 async function scOpen(){pages=[];stab=null;armed=true;capQ=null;modeBtn();autoBtn();torch=0;flashBtn();$('S').hidden=false;scThumbs();
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:4096},height:{ideal:3072}}});$('sv').srcObject=stream;live=null;track()}catch(e){toast('Camera unavailable. Use the gallery button.')}}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:4096},height:{ideal:3072}}});const sv=$('sv');sv.style.opacity=0;sv.onplaying=()=>{sv.style.opacity=1};sv.srcObject=stream;live=null;track()}catch(e){toast('Camera unavailable. Use the gallery button.')}}
 function scClose(){PV.hidden=true;stream&&stream.getTracks().forEach(t=>t.stop());stream=null;clearTimeout(liveT);live=null;$('so2').width=0;$('S').hidden=true}
 let torch=0;const FON='<svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>',FOFF='<svg viewBox="0 0 24 24"><path d="M3.27 3L2 4.27l5 5V13h3v9l3.58-6.14L17.73 20 19 18.73 3.27 3zM17 10h-4l4-8H7v2.18l8.46 8.46L17 10z"/></svg>';
 const flashBtn=()=>$('sf').innerHTML=torch?FON:FOFF;
@@ -1456,6 +1456,7 @@ const XI={play:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentCol
 const xfmt=ms=>Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(1).padStart(4,'0');
 $('vcut').onclick=()=>{if(!VE())return toast('Rebuild the APK to use the video editor');const f=cur,u=url(f.path);closeV();
  X={f,d:0,mode:'cut',cuts:[],sel:-1,zoom:1,pts:[],shape:'0',box:{x:0,y:0,w:1,h:1},rot:0,mute:false,busy:false,music:null,tr:{type:'none',ms:600}};XV.muted=false;XV.volume=1;xmuApply();XV.src=u;$('VX').hidden=false;$('xbusy').hidden=true;$('xname').textContent=f.name||f.path.split('/').pop();xui()};
+XV.onloadeddata=()=>{if(X&&XV.paused&&XV.currentTime<.01)XV.currentTime=.01};   // paint the first frame instead of the webview's play-icon placeholder
 XV.onloadedmetadata=()=>{if(!X)return;X.d=Math.round(XV.duration*1000)||0;xlayout();xstrip();xui()};
 XV.onerror=()=>{if(X)toast('This video format cannot be previewed or edited')};
 XV.ontimeupdate=()=>{if(X&&X.d&&!XV.seeking&&xsk==null)xhead()};
