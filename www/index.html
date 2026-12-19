@@ -1561,18 +1561,35 @@ const XM=new Audio();XM.loop=true;XM.preload='auto';let MP=null,MS=null;
 const msize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 function mstop(){if(MP){MP.pause();MP=null}}
 function mclose(){mstop();MS=null;$('xms').hidden=true}
+const BGM=[['calm-horizon','Calm Horizon','Ambient · soft pads'],['lofi-chill','Lo-fi Chill','Relaxed beat'],['upbeat-day','Upbeat Day','Bright and happy'],['cinematic-rise','Cinematic Rise','Slow build'],['gentle-acoustic','Gentle Acoustic','Light plucked guitar feel']].map(([id,name,d])=>({id,name,d,file:'music/'+id+'.m4a'}));
+// the video editor needs a real file on the phone, so a built-in track is copied there once
+async function bgmFile(b){const dir=join(st.roots[0].path,'.FilesMusic'),path=join(dir,b.id+'.m4a');
+ try{const ex=(await FX.list({path:dir})).files.find(x=>x.name==b.id+'.m4a');if(ex&&ex.size>1e5)return{path,name:b.name+' (built-in)',size:ex.size}}catch(e){}
+ const buf=await bytes(b.file);await FX.mkdir({path:dir});
+ const b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(new Blob([buf]))}),w=await FX.write({path,data:b64});
+ if(w&&w.ok===false)throw new Error('write');return{path,name:b.name+' (built-in)',size:buf.byteLength}}
 async function musicSheet(cb){MS={cb,list:[],shown:[],pv:-1};$('xms').hidden=false;$('xmq').value='';$('xml').innerHTML='<p class="xmh">Looking for songs…</p>';
  try{const r=await FX.search({path:st.roots[0].path,hidden:false,exts:[...AUD],max:1500});if(!MS)return;
   MS.list=(r.files||[]).filter(f=>AUD.has((f.name.split('.').pop()||'').toLowerCase())).sort((a,b)=>(b.mtime||0)-(a.mtime||0))}catch(e){}
  if(MS)mdraw()}
 function mdraw(){if(!MS)return;const q=$('xmq').value.trim().toLowerCase(),l=$('xml');
  MS.shown=MS.list.filter(f=>!q||f.name.toLowerCase().includes(q)).slice(0,300);l.textContent='';
- if(!MS.shown.length){l.innerHTML='<p class="xmh">'+(MS.list.length?'No songs match':'No songs found on this phone')+'</p>';return}
+ const bi=BGM.filter(b=>!q||b.name.toLowerCase().includes(q));
+ if(bi.length){const h=document.createElement('p');h.className='xmh';h.style.cssText='padding:6px 4px;text-align:left';h.textContent='Built-in background music';l.append(h);
+  bi.forEach(b=>{const r=document.createElement('div');r.className='xmr';r.dataset.b=b.id;
+   r.innerHTML='<button class="xpv" data-b="'+b.id+'" aria-label="Preview">'+XI.play.replace(/width="26" height="26"/,'width="20" height="20"')+'</button><div><b></b><small></small></div>';
+   r.querySelector('b').textContent=b.name;r.querySelector('small').textContent=b.d+' · loops to fit your video';l.append(r)});
+  if(MS.shown.length){const h2=document.createElement('p');h2.className='xmh';h2.style.cssText='padding:14px 4px 6px;text-align:left';h2.textContent='Your music';l.append(h2)}}
+ if(!MS.shown.length){if(!bi.length)l.innerHTML='<p class="xmh">'+(MS.list.length?'No songs match':'No songs found on this phone')+'</p>';return}
  MS.shown.forEach((f,i)=>{const r=document.createElement('div');r.className='xmr';r.dataset.i=i;
   r.innerHTML='<button class="xpv" data-i="'+i+'" aria-label="Preview">'+XI.play.replace(/width="26" height="26"/,'width="20" height="20"')+'</button><div><b></b><small></small></div>';
   r.querySelector('b').textContent=f.name;r.querySelector('small').textContent=msize(f.size||0)+' · '+parent(f.path).split('/').pop();l.append(r)})}
 $('xmq').oninput=mdraw;$('xmsx').onclick=mclose;
-$('xml').onclick=e=>{if(!MS)return;const row=e.target.closest('.xmr');if(!row)return;const f=MS.shown[+row.dataset.i];if(!f)return;
+$('xml').onclick=async e=>{if(!MS)return;const row=e.target.closest('.xmr');if(!row)return;
+ if(row.dataset.b){const b=BGM.find(x=>x.id==row.dataset.b);if(!b)return;
+  if(e.target.closest('.xpv')){if(MP&&MS.pv==b.id){mstop();MS.pv=-1;return}mstop();MS.pv=b.id;MP=new Audio(b.file);MP.play().catch(()=>{});MP.onended=()=>{MS&&(MS.pv=-1)};return}
+  const cb=MS.cb;try{toast('Adding music…');const f=await bgmFile(b);mclose();cb(f)}catch(x){toast('Could not add this track')}return}
+ const f=MS.shown[+row.dataset.i];if(!f)return;
  if(e.target.closest('.xpv')){if(MP&&MS.pv==+row.dataset.i){mstop();MS.pv=-1;return}mstop();MS.pv=+row.dataset.i;MP=new Audio(url(f.path));MP.play().catch(()=>{});MP.onended=()=>{MS&&(MS.pv=-1)};return}
  const cb=MS.cb;mclose();cb(f)};
 
