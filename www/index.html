@@ -407,6 +407,33 @@ body.barup #hd{padding-bottom:4px}
 #xmodes{display:flex;justify-content:space-around;padding:6px 6px 4px;border-top:1px solid #1b1f25;margin-top:6px}
 #VX #xmodes button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#aeb6c0;padding:6px 10px;border-radius:12px}
 #VX #xmodes button.on{background:transparent!important;color:#3fb8a8!important}
+/* light theme for the scanner and the video editor (they were always dark) */
+:root.light #VX,:root.light #xms{background:var(--bg);color:var(--t)}
+:root.light #VX button,:root.light #xms .ic,:root.light #xmq,:root.light .xmr .xpv{background:var(--s2);color:var(--t)}
+:root.light #VX .ic{background:var(--s2)}
+:root.light #VX .xt small,:root.light .xctx small,:root.light #xtlh,:root.light .xmh,:root.light .xmr small,:root.light .xsl em,:root.light #xtime em{color:var(--m)}
+:root.light #xinfo{background:var(--s2);color:var(--m)}
+:root.light #xfs,:root.light .xmr{background:var(--s)}
+:root.light #xmodes{border-top-color:var(--s2)}
+:root.light #VX #xmodes button{color:var(--m);background:transparent}
+:root.light #VX #xmodes button.on{color:#1d8f81!important}
+:root.light .xtm{box-shadow:0 0 0 2px var(--bg)}
+:root.light #xph{background:var(--t)}
+:root.light #xbusy{background:#f2f4f7e8}
+:root.light .xc.sel{border-color:var(--t)}
+:root.light #xgrab{color:#fff}
+:root.light #S{background:var(--bg);--bg:#f2f4f7;--s:#fff;--s2:#e1e6ed;--t:#17202b;--m:#566374;color:var(--t);color-scheme:light}
+:root.light #svw{background:#000}
+:root.light #stop{background:var(--bg)}
+:root.light #stop button{color:var(--t)}
+:root.light #stop #sm{border-color:var(--m)}
+:root.light #sbot{background:var(--s)}
+:root.light #sbar .gl{border-color:var(--t);color:var(--t)}
+:root.light #sk{background:var(--t);box-shadow:0 0 0 4px var(--s),0 0 0 7px var(--t)}
+:root.light #sseg{background:var(--s2)}
+:root.light #sseg button{color:var(--t)}
+:root.light #sseg button.on{background:var(--t);color:var(--bg)}
+:root.light #sfoot{color:var(--m)}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
