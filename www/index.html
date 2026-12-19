@@ -1462,11 +1462,30 @@ XV.onerror=()=>{if(X)toast('This video format cannot be previewed or edited')};
 XV.ontimeupdate=()=>{if(X&&X.d&&!XV.seeking&&xsk==null)xhead()};
 let xraf=0;
 XV.onplay=()=>{$('xplay').innerHTML=XI.pause;xmsync();if(!xraf)xraf=requestAnimationFrame(xtick)};
-XV.onpause=()=>{$('xplay').innerHTML=XI.play;XM.pause()};
+XV.onpause=()=>{$('xplay').innerHTML=XI.play;XM.pause();xfx(false)};
 // while playing, jump over the cut sections so playback = the saved result
 function xtick(){xraf=0;if(!X||!X.d)return;xmtick();const t=XV.currentTime*1000;
  if(!XV.paused&&X.mode=='cut'&&!XV.seeking&&xsk==null){const k=X.cuts.find(k=>t>=k.a&&t<k.b-20);if(k){if(k.b>=X.d-50){XV.pause();xseek(k.a)}else xseek(k.b)}}
- if(!XV.seeking&&xsk==null)xhead();xfollow();if(!XV.paused)xraf=requestAnimationFrame(xtick)}
+ if(!XV.seeking&&xsk==null)xhead();xfollow();xfx(!XV.paused);if(!XV.paused)xraf=requestAnimationFrame(xtick)}
+
+// transition preview: the same maths as the saved video (VideoEditPlugin.withTransition), drawn with CSS while playing
+const xease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};let xfxEl=null;
+function xfx(on){const w=$('xwrap');if(!xfxEl){xfxEl=document.createElement('i');xfxEl.style.cssText='position:absolute;inset:0;pointer-events:none;border-radius:14px;opacity:0;z-index:2';w.appendChild(xfxEl)}
+ const off=()=>{XV.style.transform='';xfxEl.style.opacity=0;w.style.overflow='';w.style.borderRadius=''};
+ if(!on||!X||!X.d||X.tr.type=='none')return off();
+ const d=X.d,t=XV.currentTime*1000,ty=X.tr.type,parts=xplan()||[{segments:[{from:0,to:-1}]}];let a=-1,b=0,i=0,n=1;
+ for(const pt of parts){const ss=pt.segments;for(let j=0;j<ss.length;j++){const f=ss[j].from,e=ss[j].to<0?d:ss[j].to;if(t>=f&&t<e){a=f;b=e;i=j;n=ss.length}}}
+ const dip=ty=='fade'||ty=='flash',inn=i>0||dip,out=i<n-1||dip;if(a<0||(!inn&&!out))return off();
+ const dur=b-a,half=Math.max(40,Math.min(X.tr.ms/2,dur/2)),rel=t-a,pi=inn?xease(1-rel/half):0,po=out?xease((rel-(dur-half))/half):0,p=Math.max(pi,po),W=XV.clientWidth,H=XV.clientHeight;
+ let tf='',col='#000',op=0;
+ if(ty=='fade')op=p;
+ else if(ty=='flash'){col='#fff';op=xease(p)}
+ else if(ty=='zoom'){tf=`scale(${1+.6*p})`;op=p*p}
+ else if(ty=='whip'){tf=`translateX(${(2.2*pi-2.2*po)/2*W}px) scaleX(${1+.5*p})`;op=.35*p}
+ else if(ty=='shutter'){tf=`scaleY(${Math.max(.012,1-p)})`;op=.6*p*p}
+ else if(ty=='pop'){tf=`scale(${1-.4*pi+.4*po})`;op=p}
+ else if(ty=='rise'){tf=`translateY(${(2.2*pi-2.2*po)/2*H}px)`;op=.4*p}
+ w.style.overflow='hidden';w.style.borderRadius='14px';XV.style.transform=tf;xfxEl.style.background=col;xfxEl.style.opacity=op}
 // start playback outside any cut so the preview never loops on a cut at the start/end
 function xplayOK(from){let t=from;if(X.mode=='cut')for(let n=0;n<8;n++){const k=X.cuts.find(k=>t>=k.a&&t<k.b-20);if(!k)break;t=k.b>=X.d-50?0:k.b}
  if(X.mode=='cut'&&X.cuts.length&&X.cuts.some(k=>k.a<=100&&k.b>=X.d-100))return toast('Everything is cut');
@@ -1651,7 +1670,7 @@ $('xsave').onclick=async()=>{if(!X.d||X.busy)return;const parts=xplan(),crop=X.s
  clearInterval(t);x.busy=false;$('xbusy').hidden=true};
 $('xstop').onclick=()=>VE().cancel();
 $('xgrab').onclick=async()=>{XV.pause();try{const r=await VE().frame({path:X.f.path,at:Math.round(XV.currentTime*1000)});toast('Saved '+r.file);rf()}catch(e){toast((e&&e.message)||'Could not grab the frame')}};
-function xclose(){if(X&&X.busy){if(confirm('Stop saving?'))VE().cancel();return}XV.pause();XM.pause();XM.removeAttribute('src');delete XM.dataset.p;XV.removeAttribute('src');XV.load();X=null;$('VX').hidden=true}
+function xclose(){if(X&&X.busy){if(confirm('Stop saving?'))VE().cancel();return}XV.pause();xfx(false);XM.pause();XM.removeAttribute('src');delete XM.dataset.p;XV.removeAttribute('src');XV.load();X=null;$('VX').hidden=true}
 $('xx').onclick=xclose;
 // ---- open files / folders from other apps (set as default app) ----
 const MIMEX={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/x-matroska':'mkv','audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav','application/pdf':'pdf','text/plain':'txt','text/html':'html','text/csv':'csv','application/json':'json','application/zip':'zip','application/x-zip-compressed':'zip','application/x-zip':'zip','multipart/x-zip':'zip','application/x-compressed':'zip','application/vnd.android.package-archive':'apk','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx'};
