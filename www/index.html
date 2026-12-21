@@ -371,7 +371,7 @@ body.barup #hd{padding-bottom:4px}
 #xtc{padding:8px 12px 0;gap:6px}#xtc button{padding:7px 12px;border-radius:16px;font-size:13px}#xtt{padding:10px 12px 4px;gap:8px;flex-wrap:wrap}#xtt button{flex:1 1 22%;padding:12px 6px;border-radius:12px}
 
 #xdc{position:absolute;inset:0;pointer-events:none}
-.xtm{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#3fb8a8;color:#06201d;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #0d0f12}
+.xtm{pointer-events:auto;position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;z-index:4;border-radius:50%;background:#3fb8a8;color:#06201d;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #0d0f12}
 #xlane{position:absolute;left:0;right:0;top:66px;height:20px;border-radius:6px;background:#6b4fa3;color:#fff;font-size:11px;line-height:20px;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
 #xlane[hidden]{display:none}
 #xlane.f:after{content:'';position:absolute;right:0;top:0;bottom:0;width:var(--fw,10%);background:linear-gradient(90deg,transparent,#0d0f12cc)}
@@ -434,6 +434,21 @@ body.barup #hd{padding-bottom:4px}
 :root.light #sseg button{color:var(--t)}
 :root.light #sseg button.on{background:var(--t);color:var(--bg)}
 :root.light #sfoot{color:var(--m)}
+.xtm.off{background:#7d8794;color:#fff;opacity:.75}.xtm.sel{box-shadow:0 0 0 3px #fff,0 0 0 5px #3fb8a8}
+:root.light #PV{background:var(--bg);color:var(--t);--s1:#fff;--s2:#e1e6ed;--m:#566374}
+:root.light #pvst{background:radial-gradient(120% 80% at 50% 0,#fff,#e9edf3)}
+:root.light #pvimg{box-shadow:0 6px 22px #0003}
+:root.light #pvsh{box-shadow:0 -6px 20px #0001}
+:root.light #pvtabs{background:var(--bg)}
+:root.light #pvtabs button.on{background:#fff;color:var(--t);box-shadow:0 1px 3px #0002}
+:root.light .sw .on,:root.light .tools button,:root.light .tg,:root.light .sl div{color:var(--t)}
+:root.light .sw button{color:var(--m)}
+:root.light .sw i{box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+:root.light .tg i{background:#b9c3d0}
+:root.light .ft.add{border-color:#aab4c2}
+:root.light .pnav,:root.light #pvwk{background:rgba(255,255,255,.88);color:var(--t)}
+:root.light #pvsn{background:#fff;color:var(--t);box-shadow:0 4px 16px #0003}
+:root.light .tools .dg{color:#d6414f}:root.light .tools .dg i{color:#d6414f}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -1652,12 +1667,15 @@ $('xml').onclick=async e=>{if(!MS)return;const row=e.target.closest('.xmr');if(!
 // film strip: where the transitions and the music are
 const SPK='<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>';
 function xdeco(){if(!X||!X.d)return;const d=X.d,p=t=>t/d*100+'%',m=X.music,ln=$('xlane');let h='';
- {const pts=[];
-  xjoins().forEach(k=>{if(xeff(k).type!='none')pts.push((k.a+k.b)/2)});
-  if(X.ends.type!='none'){pts.push(0,d);if(X.mode=='split')X.pts.forEach(t=>pts.push(t))}
-  h=pts.map(t=>'<div class="xtm" style="left:'+p(t)+'">'+SPK+'</div>').join('')}
+ {const pts=[],tt=(X.tab||X.mode)=='trans',T=X.trT;
+  xjoins().forEach(k=>{const c=X.cuts.indexOf(k),on=xeff(k).type!='none';if(on||tt)pts.push({t:(k.a+k.b)/2,c,on,sel:tt&&T===c})});
+  if(X.ends.type!='none'||tt){const on=X.ends.type!='none',sel=tt&&T=='ends';pts.push({t:0,c:'ends',on,sel},{t:d,c:'ends',on,sel});if(X.mode=='split'&&on)X.pts.forEach(t=>pts.push({t,c:'ends',on,sel}))}
+  h=pts.map(o=>'<div class="xtm'+(o.on?'':' off')+(o.sel?' sel':'')+'" data-c="'+o.c+'" style="left:'+p(o.t)+'">'+SPK+'</div>').join('')}
  $('xdc').innerHTML=h;$('xsc').classList.toggle('ln',!!m);ln.hidden=!m;
  if(m){const[a,b]=xmr(m);ln.textContent='♪ '+m.name;ln.classList.toggle('f',!!m.fade);ln.style.left=p(a);ln.style.right=(100-b/d*100)+'%';ln.style.setProperty('--fw',Math.min(1500,(b-a)/2)/Math.max(1,b-a)*100+'%')}}
+$('xdc').addEventListener('pointerdown',e=>{if(e.target.closest('.xtm'))e.stopPropagation()});
+$('xdc').addEventListener('click',e=>{const m=e.target.closest('.xtm');if(!m||!X)return;e.stopPropagation();const c=m.dataset.c;
+ X.trT=c=='ends'?'ends':+c;X.tab='trans';xdraw();xui()});
 // editor: music tab
 function xout(t){if(X.mode!='cut')return t;let o=t;for(const k of X.cuts){if(t>=k.b)o-=k.b-k.a;else if(t>k.a)o-=t-k.a}return Math.max(0,o)}
 const xmr=m=>[m.from||0,m.to==null?X.d:m.to];
@@ -1691,11 +1709,11 @@ const XTD={none:'No transition here.',fade:'Dips to black.',flash:'Dips to white
 const xtT=()=>{const J=xjoins(),T=X.trT;if(T!='all'&&T!='ends'&&!J.includes(X.cuts[T]))X.trT='all';return X.trT},
  xtE=()=>{const T=xtT();return T=='all'?X.tr:T=='ends'?X.ends:xeff(X.cuts[T])};
 function xtpDraw(){if(!X)return;xdeco();const T=xtT(),t=xtE(),J=xjoins();
- $('xtc').innerHTML='<button data-c="all" class="'+(T=='all'?'on':'')+'">All joins</button><button data-c="ends" class="'+(T=='ends'?'on':'')+'">Start &amp; end</button>'+J.map((k,i)=>{const c=X.cuts.indexOf(k);return '<button data-c="'+c+'" class="'+(T===c?'on':'')+'">Cut '+(i+1)+' · '+xfmt(k.a)+(k.tr?' ●':'')+'</button>'}).join('');
+ $('xtc').innerHTML='<button data-c="all" class="'+(T=='all'?'on':'')+'">All joins</button><button data-c="ends" class="'+(T=='ends'?'on':'')+'">Start &amp; end</button>'+(T!='all'&&T!='ends'?'<button class="on" disabled>This transition</button>':'');
  document.querySelectorAll('#xtt button').forEach(b=>{b.classList.toggle('on',b.dataset.tt==t.type);b.disabled=T=='ends'&&!['none','fade','flash'].includes(b.dataset.tt)});
  $('xtl').value=Math.round(t.ms/100);$('xtl').disabled=t.type=='none';$('xtv').textContent=(t.ms/1000).toFixed(1)+'s';
- const where=T=='all'?'Every cut: ':T=='ends'?'Very start and end of the video: ':'This cut only: ';
- $('xth').textContent=where+XTD[t.type]+(!J.length&&T!='ends'?' Make a cut to have a join to put it on.':'')}
+ const where=T=='all'?'Every cut: ':T=='ends'?'Very start and end of the video: ':'Selected transition: ';
+ $('xth').textContent=where+XTD[t.type]+(J.length?' Tap a ✦ on the timeline to pick one. None removes it.':' Make a cut to have a join to put it on.')}
 $('xtc').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;const c=b.dataset.c;X.trT=c=='all'||c=='ends'?c:+c;xtpDraw()};
 $('xtt').onclick=e=>{const b=e.target.closest('button');if(!b||!X||b.disabled)return;const ty=b.dataset.tt,T=xtT();
  if(T=='all'){X.tr.type=ty;X.cuts.forEach(k=>{delete k.tr})}else if(T=='ends')X.ends.type=ty;else X.cuts[T].tr={type:ty,ms:xeff(X.cuts[T]).ms};xtpDraw()};
