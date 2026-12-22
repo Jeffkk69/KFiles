@@ -497,6 +497,16 @@ const join=(a,b)=>a.replace(/\/$/,'')+'/'+b,parent=p=>p.replace(/\/[^/]*$/,'')||
 const ZIPSVG=(()=>{let t='';for(let y=17;y<37;y+=4)t+=`<rect x="29" y="${y}" width="3" height="2"/><rect x="32" y="${y+2}" width="3" height="2"/>`;
  return`<svg viewBox="0 0 64 64" style="width:100%;height:100%;display:block"><path d="M6 14a4 4 0 0 1 4-4h14l6 6h24a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#c98f2b"/><path d="M6 24h52v26a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#f3bf4c"/><g fill="#4a3b20">${t}</g><rect x="28.5" y="37" width="7" height="7" rx="2" fill="#9aa3ad"/><rect x="30" y="44" width="4" height="8" rx="1.5" fill="#d3d9de" stroke="#7b858f" stroke-width=".8"/></svg>`})();
 function icon(f){if(f.dir)return'📁';const e=ext(f.name);if(/^(zip|rar|7z|tar|gz)$/.test(e))return ZIPSVG;return VID.has(e)?'🎬':AUD.has(e)?'🎵':IMG.has(e)?'🖼️':e=='pdf'?'📕':e=='docx'||e=='doc'||e=='odt'?'📘':/^(xlsx|xls|csv|ods)$/.test(e)?'📊':e=='pptx'?'📙':/^(html|htm)$/.test(e)?'🌐':TXT.has(e)?'📄':e=='apk'?'🤖':/^(zip|rar|7z|tar|gz)$/.test(e)?'🗜️':'📃'}
+// drawn thumbnails: a page with its own colour, symbol and extension for each kind of file
+const FT=[['html htm','#e8622c','code'],['js','#b58900','code'],['css','#2f6fd6','code'],['json xml yml yaml ini','#6b5fc7','braces'],['java kt py sh','#0f8a7e','term'],
+['txt md log','#66758a','lines'],['doc docx odt rtf','#2b63c9','lines'],['xls xlsx ods csv','#1c8a4b','table'],['ppt pptx odp','#d2511f','slide'],
+['mp3 m4a aac wav ogg oga opus flac amr','#c23d83','note'],['apk','#3b9b4a','box'],['epub mobi','#8a5a2b','book']].map(([e,c,g])=>[e.split(' '),c,g]);
+const GL={code:'<path d="M25 24l-8 8 8 8M39 24l8 8-8 8M35 21l-6 22"/>',braces:'<path d="M27 21c-6 0-2 9-8 11 6 2 2 11 8 11M37 21c6 0 2 9 8 11-6 2-2 11-8 11"/>',term:'<path d="M20 23l9 9-9 9M32 41h12"/>',
+lines:'<path d="M20 23h24M20 30h24M20 37h16"/>',table:'<path d="M19 21h26v22H19zM19 28h26M19 35h26M29 21v22"/>',slide:'<path d="M18 22h28v17H18zM32 39v6M26 45h12M24 34v-4M32 34v-8M40 34v-6"/>',
+note:'<path d="M28 39V23l16-3v16"/><circle cx="24" cy="39" r="4"/><circle cx="40" cy="36" r="4"/>',box:'<path d="M32 19l13 7v13l-13 7-13-7V26zM19 26l13 7 13-7M32 33v13"/>',book:'<path d="M32 24c-4-3-9-3-13-2v20c4-1 9-1 13 2 4-3 9-3 13-2V22c-4-1-9-1-13 2v20"/>',file:'<path d="M26 25c0-7 12-7 12 0 0 5-6 4-6 10M32 42v1"/>'};
+function ficon(f){const e=ext(f.name);if(f.dir||IMG.has(e)||VID.has(e)||e=='pdf'||/^(zip|rar|7z|tar|gz)$/.test(e))return icon(f);
+ const t=FT.find(x=>x[0].includes(e)),c=t?t[1]:'#7a828c',l=f.name.includes('.')?esc(e.slice(0,4).toUpperCase()):'FILE';
+ return`<svg viewBox="0 0 64 64" style="width:100%;height:100%;display:block" aria-hidden="true"><path d="M14 4h26l14 14v38a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="#fff" stroke="${c}" stroke-width="1.5"/><path d="M40 4v10a4 4 0 0 0 4 4h10z" fill="${c}" opacity=".35"/><g fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${GL[t?t[2]:'file']}</g><path d="M10 48h44v8a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="${c}"/><text x="32" y="57.5" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="700" fill="#fff">${l}</text></svg>`}
 function toast(m){const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2200)}
 async function boot(){const a=await FX.access();$('perm').hidden=a.ok;$('list').hidden=!a.ok;$('fab').hidden=!a.ok;if(!a.ok)return;
  if(!st.roots.length){st.roots=(await FX.roots()).roots;VAULT=(await FX.vault()).path}if(!st.cwd)goHome();zclean()}
@@ -510,15 +520,15 @@ function render(){
  let a=st.items.filter(f=>f.name.toLowerCase().includes(st.q.toLowerCase())&&(st.hid||st.virt||(st.cwd||'').startsWith(VAULT)||!f.name.startsWith('.')));
  a.sort((x,y)=>y.dir-x.dir||(st.sort=='size'?y.size-x.size:st.sort=='date'?y.mtime-x.mtime:x.name.toLowerCase().localeCompare(y.name.toLowerCase())));
  const l=$('list');l.className=st.view=='grid'?'grid':'';
- l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}${!f.dir&&(IMG.has(ext(f.name))||VID.has(ext(f.name)))?' pv':''}" data-p="${esc(f.path)}"><div class="ic">${icon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${st.view=='list'?`<small>${st.virt&&!st.zip?esc(parent(f.path))+' · ':''}${new Date(f.mtime).toLocaleDateString()}${f.dir?'':' · '+sz(f.size)}</small>`:''}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
+ l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}${!f.dir&&(IMG.has(ext(f.name))||VID.has(ext(f.name)))?' pv':''}" data-p="${esc(f.path)}"><div class="ic">${ficon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${st.view=='list'?`<small>${st.virt&&!st.zip?esc(parent(f.path))+' · ':''}${new Date(f.mtime).toLocaleDateString()}${f.dir?'':' · '+sz(f.size)}</small>`:''}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
  l._a=a;thumbs(a);bar()}
 function bar(){const b=$('bar'),n=st.sel.size;b.hidden=!!PICK||!(n||st.clip);if(PICK){$('pkd').hidden=!n;$('pkd').textContent=(PICK.join?'Join (':'Select (')+n+')';document.body.classList.remove('picking','barup');return}document.body.classList.toggle('picking',!!n);document.body.classList.toggle('barup',!!(n||st.clip));
  b.innerHTML=n?`<button data-a="copy">Copy</button><button data-a="cut">Cut</button><button data-a="ren">Rename</button><button data-a="del">Delete</button><button data-a="more">⋯</button>`
  :st.clip?`<button data-a="paste">Paste here (${st.clip.paths.length})</button><button data-a="no">Cancel</button>`:''}
 // thumbnails: visible items first, cached in memory and on disk
 const TC=new Map(),TQ=[];let tlight=0,theavy=0,tio,TDB;
-const thType=f=>{if(f.dir||st.zip)return'';const e=ext(f.name);return IMG.has(e)?'img':VID.has(e)?'vid':e=='pdf'?(f.size<6e7?'pdf':''):/^(docx|pptx|xlsx|xls|ods|odt)$/.test(e)?(f.size<1.5e7?'zipdoc':''):e=='apk'?'apk':TXT.has(e)?'txt':''};
-const tkey=f=>f.path+'|'+f.mtime+'|'+f.size;
+const thType=f=>{if(f.dir||st.zip)return'';const e=ext(f.name);return IMG.has(e)?'img':VID.has(e)?'vid':e=='pdf'?(f.size<6e7?'pdf':''):e=='apk'?'apk':e=='html'||e=='htm'?'html':''};
+const tkey=f=>f.path+'|'+f.mtime+'|'+f.size+'|2';
 const tdb=()=>TDB||(TDB=new Promise(res=>{try{const q=indexedDB.open('fx_thumbs',1);q.onupgradeneeded=()=>q.result.createObjectStore('t');
  q.onsuccess=()=>{const d=q.result;try{const s=d.transaction('t','readwrite').objectStore('t'),c=s.count();c.onsuccess=()=>c.result>4000&&s.clear()}catch(e){}res(d)};q.onerror=()=>res(null)}catch(e){res(null)}}));
 async function tget(k){const d=await tdb();if(!d)return;return new Promise(res=>{try{const q=d.transaction('t').objectStore('t').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res()}catch(e){res()}})}
@@ -558,8 +568,8 @@ async function exifThumb(u){const ac=new AbortController();try{const r=await fet
  x.setTransform(...({2:[-1,0,0,1,W,0],3:[-1,0,0,-1,W,H],4:[1,0,0,-1,0,H],5:[0,1,1,0,0,0],6:[0,1,-1,0,W,0],7:[0,-1,-1,0,W,H],8:[0,-1,1,0,0,H]}[o]||[1,0,0,1,0,0]));
  x.drawImage(im,0,0);return{src:c.toDataURL('image/jpeg',.8)}}catch(e){return null}finally{ac.abort()}}
 function paint(el,r){if(!r)return;const f=el._f,t=thType(f);el.textContent='';el.classList.add('th');
- if(r.text!=null){const p=document.createElement('pre');p.textContent=r.text;el.append(p)}else{const i=new Image();i.src=r.src;el.append(i);if(t=='apk')el.classList.add('apkt');else if(t!='img'&&t!='vid')el.classList.add('doct')}
- if(t!='img'&&t!='apk'){const m=document.createElement('em');m.textContent=t=='vid'?'▶':icon(f);el.append(m)}}
+ if(r.text!=null){const p=document.createElement('pre');p.textContent=r.text;el.append(p)}else{const i=new Image();i.src=r.src;el.append(i);if(t=='apk'||t=='html')el.classList.add('apkt');else if(t!='img'&&t!='vid')el.classList.add('doct')}
+ if(t!='img'&&t!='apk'&&t!='html'){const m=document.createElement('em');m.textContent=t=='vid'?'▶':icon(f);el.append(m)}}
 function shrink(src,w,h){if(!w||!h)return null;const k=Math.min(1,320/Math.min(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return{src:c.toDataURL('image/jpeg',.75)}}
 async function head(u){const r=await fetch(u);if(!r.body)return(await r.text()).slice(0,900);const rd=r.body.getReader(),{value}=await rd.read();rd.cancel();return value?new TextDecoder().decode(value.slice(0,900)):''}
@@ -570,6 +580,9 @@ async function makeThumb(f){const t=thType(f),e=ext(f.name),u=url(f.path);
  if(t=='img'){if(e=='jpg'||e=='jpeg'){const q=await exifThumb(u);if(q)return q}const i=new Image();i.decoding='async';i.src=u;await i.decode();return shrink(i,i.naturalWidth||320,i.naturalHeight||320)}
  if(t=='vid')return vthumb(u);
  if(t=='apk'){const r=await FX.apkIcon({path:f.path});return r&&r.png?{src:'data:image/png;base64,'+r.png}:null}
+// a web page shows its own built-in icon when it has one
+ if(t=='html'){const r=await fetch(u),rd=r.body.getReader(),dec=new TextDecoder();let h='';while(h.length<200000){const{value,done}=await rd.read();if(done)break;h+=dec.decode(value,{stream:true});if(h.includes('</head>'))break}rd.cancel();
+  const d=new DOMParser().parseFromString(h,'text/html'),l=d.querySelector('link[rel="apple-touch-icon"][href^="data:image"]')||d.querySelector('link[rel~="icon"][href^="data:image"]');return l?{src:l.getAttribute('href')}:null}
  if(t=='txt'){const x=await head(u);return x.trim()?{text:x}:null}
  if(t=='pdf'){const L=await import('./pdf.min.mjs');L.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';const task=L.getDocument(u);
   try{const p=await(await task.promise).getPage(1),vp=p.getViewport({scale:320/p.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
