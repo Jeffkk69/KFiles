@@ -1372,7 +1372,40 @@ let pvX=0,pvY=0;$('pvsc').addEventListener('touchstart',e=>{pvX=e.touches[0].cli
 $('pvsc').addEventListener('touchend',e=>{if(pvZoom)return;const t=e.changedTouches[0],dx=t.clientX-pvX;if(Math.abs(dx)>60&&Math.abs(t.clientY-pvY)<70)pvGo(pvCur+(dx<0?1:-1))},{passive:true});
 $('sd').onclick=()=>{if(!pages.length)return;pvCur=Math.min(pvCur,pages.length-1);pvAll=pages.length>1;pvZoom=false;pvDraw();PV.hidden=false};
 // ---- scanner: crop, rotate, reorder ----
-function detect(R){const m=240/Math.max(R.width,R.height),w=Math.round(R.width*m),h=Math.round(R.height*m),N=w*h,t=document.createElement('canvas');t.width=w;t.height=h;
+// find the page from its four straight sides (works with faint, broken or partly covered edges)
+function lineQuad(D,w,h){const N=w*h,MAG=new Float32Array(N),ANG=new Float32Array(N),E=new Uint8Array(N),B=new Float32Array(N*3),T=new Float32Array(N*3);
+ const K=[1/16,4/16,6/16,4/16,1/16],blur=(S,n,O,step,len)=>{const horiz=step==1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,pos=horiz?x:y;for(let c=0;c<3;c++){let s=0;for(let k=-2;k<=2;k++){let o=k;if(pos+o<0)o=-pos;else if(pos+o>=len)o=len-1-pos;s+=S[(i+o*step)*n+c]*K[k+2]}O[i*3+c]=s}}};
+ blur(D,4,T,1,w);blur(T,3,B,w,h);
+ const o=w*3;for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;let best=0,bx=0,by=0;for(let c=0;c<3;c++){const j=i*3+c,tl=B[j-o-3],tc=B[j-o],tr=B[j-o+3],l=B[j-3],r=B[j+3],bl=B[j+o-3],bc=B[j+o],br=B[j+o+3],gx=tr+2*r+br-tl-2*l-bl,gy=bl+2*bc+br-tl-2*tc-tr,m=gx*gx+gy*gy;if(m>best){best=m;bx=gx;by=gy}}MAG[i]=Math.sqrt(best);ANG[i]=(Math.atan2(by,bx)*180/Math.PI+180)%180}
+ const so=Float32Array.from(MAG).sort(),th=Math.min(60,Math.max(14,so[N*.88|0]));
+ const R=Math.ceil(Math.hypot(w,h)),acc=new Float32Array(180*(2*R+1)),cs=[],sn=[];for(let t=0;t<180;t++){cs[t]=Math.cos(t*Math.PI/180);sn[t]=Math.sin(t*Math.PI/180)}
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,m=MAG[i];if(m<th)continue;const a=ANG[i],d=a<22.5||a>=157.5?1:a<67.5?w+1:a<112.5?w:w-1;
+  if(m<MAG[i-d]||m<MAG[i+d])continue;E[i]=1;for(let k=-8;k<=8;k++){const t=(Math.round(a)+k+180)%180;acc[t*(2*R+1)+Math.round(x*cs[t]+y*sn[t])+R]++}}
+ const P=[];for(let t=0;t<180;t++)for(let r=0;r<=2*R;r++){const v=acc[t*(2*R+1)+r];if(v>Math.min(w,h)*.12)P.push({t,r:r-R,v})}P.sort((a,b)=>b.v-a.v);
+ const H=[],V=[];for(const l of P){const L=l.t>45&&l.t<135?H:V;if(L.length>=60)continue;
+  if(!L.some(o=>{const d=Math.abs(o.t-l.t);return d<12&&Math.abs(o.r-l.r)<10||d>168&&Math.abs(o.r+l.r)<10}))L.push(l)}
+ // keep the strongest lines plus the outermost ones, so printed text can't crowd out the page's own sides
+ const pick=(L,f)=>{const o=[...L].sort((a,b)=>f(a)-f(b));return[...new Set([...L.slice(0,12),...o.slice(0,6),...o.slice(-6)])]};
+ H.splice(0,H.length,...pick(H,l=>(l.r-w/2*cs[l.t])/sn[l.t]));V.splice(0,V.length,...pick(V,l=>(l.r-h/2*sn[l.t])/cs[l.t]));
+ const cross=(a,b)=>{const d=cs[a.t]*sn[b.t]-sn[a.t]*cs[b.t];return[(a.r*sn[b.t]-sn[a.t]*b.r)/d,(cs[a.t]*b.r-a.r*cs[b.t])/d]};
+ const side=(a,b,l)=>{let hit=0;for(let j=0;j<40;j++){const x=a[0]+(b[0]-a[0])*(j+.5)/40,y=a[1]+(b[1]-a[1])*(j+.5)/40;
+   for(let k=-2;k<=2;k++){const X=Math.round(x+k*cs[l.t]),Y=Math.round(y+k*sn[l.t]);if(X<0||Y<0||X>=w||Y>=h)continue;const i=Y*w+X,d=Math.abs(ANG[i]-l.t);if(E[i]&&Math.min(d,180-d)<15){hit++;break}}}return hit/40};
+ const at=(l,axis)=>axis?(l.r-w/2*cs[l.t])/sn[l.t]:(l.r-h/2*sn[l.t])/cs[l.t];H.sort((a,b)=>at(a,1)-at(b,1));V.sort((a,b)=>at(a,0)-at(b,0));
+ let best=null,score=0;
+ for(let a=0;a<H.length;a++)for(let b=a+1;b<H.length;b++){if(at(H[b],1)-at(H[a],1)<h*.2)continue;
+  for(let c=0;c<V.length;c++)for(let d=c+1;d<V.length;d++){if(at(V[d],0)-at(V[c],0)<w*.2)continue;
+   const q=[cross(H[a],V[c]),cross(H[a],V[d]),cross(H[b],V[d]),cross(H[b],V[c])];
+   if(q.some(([x,y])=>!(x>-w*.03&&y>-h*.03&&x<w*1.03&&y<h*1.03)))continue;
+   let area=0,ok=true;for(let k=0;k<4;k++){const p=q[k],n=q[(k+1)%4],m=q[(k+2)%4];area+=p[0]*n[1]-n[0]*p[1];const ux=n[0]-p[0],uy=n[1]-p[1],vx=m[0]-n[0],vy=m[1]-n[1];
+    if((ux*vy-uy*vx)/(Math.hypot(ux,uy)*Math.hypot(vx,vy))<.64)ok=false}
+   area=Math.abs(area)/2/N;if(!ok||area<.12)continue;
+   const s=[side(q[0],q[1],H[a]),side(q[1],q[2],V[d]),side(q[2],q[3],H[b]),side(q[3],q[0],V[c])],mn=Math.min(...s),av=(s[0]+s[1]+s[2]+s[3])/4;
+   if(mn<.3||av<.6)continue;const v=av**3*(.5+mn)*area**1.5;if(v>score){score=v;best=q}}}
+ return best&&best.map(([x,y])=>[Math.max(0,Math.min(w-1,x)),Math.max(0,Math.min(h-1,y))])}
+function detect(R){const m=Math.min(1,360/Math.max(R.width,R.height)),w=Math.round(R.width*m),h=Math.round(R.height*m),t=document.createElement('canvas');t.width=w;t.height=h;
+ const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(R,0,0,w,h);const q=lineQuad(x.getImageData(0,0,w,h).data,w,h);
+ return q?q.map(([X,Y])=>[X*R.width/w,Y*R.height/h]):blobDetect(R)}
+function blobDetect(R){const m=240/Math.max(R.width,R.height),w=Math.round(R.width*m),h=Math.round(R.height*m),N=w*h,t=document.createElement('canvas');t.width=w;t.height=h;
  const x=t.getContext('2d',{willReadFrequently:true});x.filter='blur(1px)';x.drawImage(R,0,0,w,h);const D=x.getImageData(0,0,w,h).data,G=new Uint8Array(N),P=new Uint8Array(N),E=new Float32Array(N);
  for(let i=0;i<N;i++){const r=D[i*4],g=D[i*4+1],b=D[i*4+2];G[i]=r*.3+g*.59+b*.11;P[i]=Math.max(0,G[i]-(Math.max(r,g,b)-Math.min(r,g,b)))}
  const otsu=A=>{const hi=new Array(256).fill(0);for(let i=0;i<N;i++)hi[A[i]]++;let sum=0;for(let i=0;i<256;i++)sum+=i*hi[i];let sb=0,wb=0,mx=0,th=128;
@@ -1415,7 +1448,7 @@ async function adjust(i){const p=pages[i],im=new Image();im.src=p.raw;await im.d
 // live outline over the camera preview
 let live=null,liveT;
 function track(){clearTimeout(liveT);if(!stream)return;const v=$('sv'),o=$('so2'),g=o.getContext('2d');o.width=o.clientWidth;o.height=o.clientHeight;let prog=0;
- if(v.videoWidth&&$('C').hidden){const R=frame(v,v.videoWidth,v.videoHeight,240),q=detect(R);
+ if(v.videoWidth&&$('C').hidden){const R=frame(v,v.videoWidth,v.videoHeight,360),q=detect(R);
   prog=autoStep(q?q.map(([a,b])=>[a/R.width,b/R.height]):null);
   if(q){const n=q.map(([a,b])=>[a/R.width,b/R.height]),near=live&&n.every((p,i)=>Math.hypot(p[0]-live.q[i][0],p[1]-live.q[i][1])<.08);live={q:near?n.map((p,i)=>[(p[0]+live.q[i][0])/2,(p[1]+live.q[i][1])/2]):n,t:Date.now()}}
   if(live&&Date.now()-live.t<600){const s=Math.min(o.width/v.videoWidth,o.height/v.videoHeight),W=v.videoWidth*s,H=v.videoHeight*s,X=(o.width-W)/2,Y=(o.height-H)/2;
@@ -1581,8 +1614,8 @@ $('xaddcut').onclick=()=>{const t=Math.round(XV.currentTime*1000),d=X.d,i=X.cuts
  let a=t,b=Math.min(a+len,hi);if(b-a<len)a=Math.max(lo,b-len);
  if(b-a<200)return toast('No room for a cut here');
  if(a<100&&lo==0)a=0;if(b>d-100&&hi==d)b=d;
- X.cuts.push({a,b});X.cuts.sort((p,q)=>p.a-q.a);X.sel=X.cuts.findIndex(k=>k.a==a&&k.b==b);xdraw();xinfo()};
-$('xdel').onclick=()=>{if(X.sel<0)return;X.cuts.splice(X.sel,1);X.sel=-1;xdraw();xinfo()};
+ X.cuts.push({a,b,tr:{type:'none',ms:X.tr.ms}});X.trT='all';X.cuts.sort((p,q)=>p.a-q.a);X.sel=X.cuts.findIndex(k=>k.a==a&&k.b==b);xdraw();xinfo()};
+$('xdel').onclick=()=>{if(X.sel<0)return;X.cuts.splice(X.sel,1);X.sel=-1;X.trT='all';xdraw();xinfo()};
 $('xclrcut').onclick=()=>{X.cuts=[];X.sel=-1;xdraw();xinfo()};
 const xzoom=f=>{X.zoom=Math.max(1,Math.min(8,X.zoom*f));xsize();const s=$('xsc');s.scrollLeft=XV.currentTime/(XV.duration||1)*$('xin').offsetWidth-s.clientWidth/2+20};
 $('xzi').onclick=()=>xzoom(1.6);$('xzo').onclick=()=>xzoom(1/1.6);
@@ -1596,7 +1629,7 @@ function xui(){if(!X)return;const sp=X.mode=='split',tab=X.tab||X.mode;$('xcutba
 function xlayout(){if(!X||!XV.videoWidth)return;const s=$('xstage'),W=s.clientWidth-32,H=s.clientHeight-32,k=Math.min(W/XV.videoWidth,H/XV.videoHeight),w=XV.videoWidth*k,h=XV.videoHeight*k;
  X.k=X.rot%180?Math.min(W/h,H/w):1;X.w=w;X.h=h;Object.assign($('xwrap').style,{width:w+'px',height:h+'px',left:(s.clientWidth-w)/2+'px',top:(s.clientHeight-h)/2+'px',transform:`rotate(${X.rot}deg) scale(${X.k})`})}
 new ResizeObserver(xlayout).observe($('xstage'));
-$('xmodes').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.t){X.tab=b.dataset.t;if(X.tab=='cut'||X.tab=='split')X.mode=X.tab;xdraw();xui()}};
+$('xmodes').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.t){X.tab=b.dataset.t;if(X.tab=='trans'&&X.mode=='cut'&&xjoins().includes(X.cuts[X.sel]))X.trT=X.sel;if(X.tab=='cut'||X.tab=='split')X.mode=X.tab;xdraw();xui()}};
 $('xshape').onclick=e=>{const b=e.target.closest('button');if(!b)return;X.shape=b.dataset.s;const r=+X.shape;
  if(X.shape=='0')X.box={x:0,y:0,w:1,h:1};else if(!r)X.box={x:.1,y:.1,w:.8,h:.8};
  else{const want=X.rot%180?1/r:r,v=XV.videoWidth/XV.videoHeight||1,w=Math.min(1,want/v),h=Math.min(1,v/want);X.box={x:(1-w)/2,y:(1-h)/2,w,h}}xui()};
