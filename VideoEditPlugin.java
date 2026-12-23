@@ -543,6 +543,30 @@ public class VideoEditPlugin extends Plugin {
         }).start();
     }
 
+    /** A small picture from a video, for the file list when the web view cannot make one. */
+    @PluginMethod
+    public void thumb(PluginCall c) {
+        new Thread(() -> {
+            MediaMetadataRetriever m = new MediaMetadataRetriever();
+            try {
+                m.setDataSource(c.getString("path"));
+                Bitmap b = m.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                if (b == null) { c.reject("No picture"); return; }
+                float k = Math.min(1f, 320f / Math.min(b.getWidth(), b.getHeight()));
+                Bitmap s = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true);
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                s.compress(Bitmap.CompressFormat.JPEG, 75, o);
+                JSObject r = new JSObject();
+                r.put("jpg", android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP));
+                c.resolve(r);
+            } catch (Exception e) {
+                c.reject("No picture: " + e.getMessage());
+            } finally {
+                try { m.release(); } catch (Exception ignored) {}
+            }
+        }).start();
+    }
+
     /** The device's media volume (the same one the volume keys change). */
     @PluginMethod
     public void getVolume(PluginCall c) {
