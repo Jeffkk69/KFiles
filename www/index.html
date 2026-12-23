@@ -696,11 +696,17 @@ function apkWin(p){const old=document.getElementById('iw');if(old)old.remove();
  try{FX.apkIcon({path:p}).then(r=>{if(r&&r.png)q('.iwi').innerHTML='<img alt="" src="data:image/png;base64,'+r.png+'">'}).catch(()=>{})}catch(e){}
  return{close:()=>d.remove(),done(msg,n,pkg){if(n)name(n);q('p').textContent=msg;q('.iwbar').hidden=true;q('.iwbtn').hidden=false;const o=q('.iwo');o.hidden=!pkg;q('.iwx').textContent=pkg?'Done':'Close';
   o.onclick=async()=>{d.remove();try{await FX.appOpen({pkg})}catch(x){toast('Could not open app')}}}}}
+async function apkPkg(p){try{const z=await JSZip.loadAsync(await bytes(url(p))),v=new DataView(await z.file('AndroidManifest.xml').async('arraybuffer'));
+ const u16=o=>v.getUint16(o,true),u32=o=>v.getUint32(o,true);let pool=0;
+ const str=i=>{let o=pool+u32(pool+20)+u32(pool+28+i*4),n,s='';
+  if(u32(pool+16)&256){if(v.getUint8(o++)&128)o++;n=v.getUint8(o++);if(n&128)n=(n&127)<<8|v.getUint8(o++);return new TextDecoder().decode(new Uint8Array(v.buffer,o,n))}
+  n=u16(o);o+=2;if(n&32768){n=(n&32767)*65536+u16(o);o+=2}for(let k=0;k<n;k++)s+=String.fromCharCode(u16(o+k*2));return s};
+ for(let o=8;o+8<=v.byteLength&&u32(o+4);o+=u32(o+4)){const t=u16(o);if(t==1)pool=o;
+  else if(t==258&&str(u32(o+20))=='manifest'){for(let k=0,a=o+16+u16(o+24);k<u16(o+28);k++,a+=u16(o+26))if(str(u32(a+4))=='package')return str(u32(a+8));break}}}catch(e){}return''}
 async function installApk(p,w){w=w||apkWin(p);try{const r=FX.install?await FX.install({path:p}):await FX.open({path:p,mime:'application/vnd.android.package-archive'});
  if(r&&r.ok===false)w.done(r.error||'Install blocked. Allow installs from this app in Settings.');
  else if(!FX.install)w.close();
- else if(r&&r.pkg)w.done('Installed. Open it now?',r.name,r.pkg);
- else w.done('Installed')}catch(x){w.done('Install failed: '+((x&&x.message)||x))}}
+ else{const pkg=(r&&r.pkg)||await apkPkg(p);w.done(pkg?'Installed. Open it now?':'Installed',r&&r.name,pkg)}}catch(x){w.done('Install failed: '+((x&&x.message)||x))}}
 async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video','locked');$('vb').classList.remove('fill');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;$('vcut').hidden=!(VID.has(e)&&!f.u&&!(st.roots||[]).some(r=>r.saf&&f.path.startsWith(r.path+'/')));$('v').classList.toggle('photo',IMG.has(e));b.className='';b.innerHTML='';$('vt').textContent=IMG.has(e)||VID.has(e)?'':f.name;
  try{if(VID.has(e))b.innerHTML=`<video src="${u}" autoplay playsinline></video>`;
  else if(AUD.has(e))b.innerHTML=`<div class="au">🎵<div>${esc(f.name)}</div><audio src="${u}" autoplay></audio></div>`;
