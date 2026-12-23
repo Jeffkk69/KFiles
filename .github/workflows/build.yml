@@ -43,6 +43,24 @@ jobs:
         run: python3 add_usb.py
       - name: Add video editor
         run: python3 add_video_editor.py
+      - name: Register file types
+        run: |
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          types = ['application/pdf', 'image/*', 'video/*', 'audio/*', 'text/*', 'application/zip', 'application/vnd.android.package-archive', 'application/msword', 'application/vnd.ms-excel', 'application/json', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/vnd.oasis.opendocument.text', 'application/vnd.oasis.opendocument.spreadsheet']
+          f = ('<intent-filter>'
+               '<action android:name="android.intent.action.VIEW"/>'
+               '<category android:name="android.intent.category.DEFAULT"/>'
+               '<data android:scheme="content"/><data android:scheme="file"/>'
+               + ''.join('<data android:mimeType="%s"/>' % t for t in types)
+               + '</intent-filter>')
+          s, n = re.subn(r'(<activity\b[^>]*MainActivity.*?)(</activity>)',
+                         lambda m: m[1] + f + m[2], s, count=1, flags=re.S)
+          assert n, 'MainActivity not found'
+          open(p, 'w').write(s)
+          PY
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with: {name: Files-apk, path: android/app/build/outputs/apk/debug/app-debug.apk}
