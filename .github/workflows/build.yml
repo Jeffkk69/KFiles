@@ -61,6 +61,13 @@ jobs:
           assert n, 'MainActivity not found'
           open(p, 'w').write(s)
           PY
+      - name: Use my signing key
+        env:
+          KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          test -n "$KEY" || { echo "Add the SIGNING_KEY secret first"; exit 1; }
+          mkdir -p ~/.android
+          echo "$KEY" | base64 -d > ~/.android/debug.keystore
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with: {name: Files-apk, path: android/app/build/outputs/apk/debug/app-debug.apk}
