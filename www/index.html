@@ -449,6 +449,14 @@ body.barup #hd{padding-bottom:4px}
 :root.light .pnav,:root.light #pvwk{background:rgba(255,255,255,.88);color:var(--t)}
 :root.light #pvsn{background:#fff;color:var(--t);box-shadow:0 4px 16px #0003}
 :root.light .tools .dg{color:#d6414f}:root.light .tools .dg i{color:#d6414f}
+#iw{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:center;justify-content:center;padding:24px}
+#iw>div{width:100%;max-width:300px;background:var(--s);color:var(--t);border-radius:20px;padding:22px 18px 18px;text-align:center;box-shadow:0 16px 40px #0007}
+.iwi{font-size:44px;height:64px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}.iwi img{width:64px;height:64px;object-fit:contain}
+#iw b{display:block;overflow-wrap:anywhere}#iw p{color:var(--m);margin:6px 0 16px;overflow-wrap:anywhere}
+.iwbar{height:5px;border-radius:3px;background:var(--s2);overflow:hidden}.iwbar[hidden],.iwbtn[hidden],.iwo[hidden]{display:none}
+.iwbar i{display:block;width:40%;height:100%;background:var(--a);animation:iwm 1.1s ease-in-out infinite}
+@keyframes iwm{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.iwbtn{display:flex;gap:10px}.iwbtn button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:600;background:var(--s2);color:var(--t)}.iwbtn .iwo{background:var(--a);color:#08201d}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -682,7 +690,17 @@ function openInBrowser(f){return new Promise(res=>{let done=0;const fin=v=>{if(d
  h=()=>{if(document.hidden)fin(true)},t=setTimeout(()=>{toast('No browser opened it, showing here');fin(false)},1500);
  document.addEventListener('visibilitychange',h);
  Promise.resolve().then(()=>FX.open({path:f.path,mime:'text/html'})).catch(()=>{})})}
-async function installApk(p){toast('Preparing install…');try{const r=FX.install?await FX.install({path:p}):await FX.open({path:p,mime:'application/vnd.android.package-archive'});if(r&&r.ok===false)toast(r.error||'Install blocked - allow installs from this app in Settings');else if(r&&r.ok&&FX.install){if(!r.pkg)toast('Installed');else if(confirm('Installed '+r.name+'. Open it now?'))await FX.appOpen({pkg:r.pkg})}}catch(x){toast('Install failed: '+((x&&x.message)||x))}}
+function apkWin(p){const old=document.getElementById('iw');if(old)old.remove();
+ const d=document.createElement('div');d.id='iw';d.innerHTML='<div role="dialog" aria-modal="true"><div class="iwi">📦</div><b></b><p aria-live="polite">Installing…</p><div class="iwbar"><i></i></div><div class="iwbtn" hidden><button class="iwx">Done</button><button class="iwo">Open</button></div></div>';
+ const q=x=>d.querySelector(x),name=n=>q('b').textContent=n;name(p.split('/').pop());document.body.append(d);q('.iwx').onclick=()=>d.remove();
+ try{FX.apkIcon({path:p}).then(r=>{if(r&&r.png)q('.iwi').innerHTML='<img alt="" src="data:image/png;base64,'+r.png+'">'}).catch(()=>{})}catch(e){}
+ return{close:()=>d.remove(),done(msg,n,pkg){if(n)name(n);q('p').textContent=msg;q('.iwbar').hidden=true;q('.iwbtn').hidden=false;const o=q('.iwo');o.hidden=!pkg;q('.iwx').textContent=pkg?'Done':'Close';
+  o.onclick=async()=>{d.remove();try{await FX.appOpen({pkg})}catch(x){toast('Could not open app')}}}}}
+async function installApk(p,w){w=w||apkWin(p);try{const r=FX.install?await FX.install({path:p}):await FX.open({path:p,mime:'application/vnd.android.package-archive'});
+ if(r&&r.ok===false)w.done(r.error||'Install blocked. Allow installs from this app in Settings.');
+ else if(!FX.install)w.close();
+ else if(r&&r.pkg)w.done('Installed. Open it now?',r.name,r.pkg);
+ else w.done('Installed')}catch(x){w.done('Install failed: '+((x&&x.message)||x))}}
 async function view(f){cur=f;zk=1;$('vs').hidden=$('ve').hidden=$('mc').hidden=true;$('v').classList.remove('clean','media','video','locked');$('vb').classList.remove('fill');$('vm').hidden=true;clearTimeout(hideT);let e=ext(f.name),u=f.u||url(f.path);const b=$('vb');if(!f.u&&!KN(e)){try{const k=(await FX.sniff({path:f.path})).kind;if(k){e=k;u=url((await FX.alias({path:f.path,ext:k})).path)}}catch(x){}}f.k=e;$('vcut').hidden=!(VID.has(e)&&!f.u&&!(st.roots||[]).some(r=>r.saf&&f.path.startsWith(r.path+'/')));$('v').classList.toggle('photo',IMG.has(e));b.className='';b.innerHTML='';$('vt').textContent=IMG.has(e)||VID.has(e)?'':f.name;
  try{if(VID.has(e))b.innerHTML=`<video src="${u}" autoplay playsinline></video>`;
  else if(AUD.has(e))b.innerHTML=`<div class="au">🎵<div>${esc(f.name)}</div><audio src="${u}" autoplay></audio></div>`;
@@ -734,8 +752,8 @@ function zipBack(){const Z=st.zip;if(Z.dir){Z.dir=Z.dir.replace(/[^/]+\/$/,'');r
  if(s.virt=='Opened file'&&!s.zip)return goHome();render()}
 function zipTap(f){if(f.dir){st.zip.dir=f.zn;st.q='';$('q').value='';zshow()}else zview(f)}
 const ZTMP=()=>join(st.roots[0].path,'.FilesTmp'),zclean=()=>Promise.resolve().then(()=>FX.remove({path:ZTMP()})).catch(()=>{});
-async function zinstall(f,en){try{toast('Preparing install…');const b64=await en.async('base64');await zclean();await FX.mkdir({path:ZTMP()});const p=join(ZTMP(),f.name);
-  await FX.write({path:p,data:b64});await installApk(p)}catch(x){toast('Could not install: '+((x&&x.message)||x))}}
+async function zinstall(f,en){const w=apkWin(f.name);try{const b64=await en.async('base64');await zclean();await FX.mkdir({path:ZTMP()});const p=join(ZTMP(),f.name);
+  await FX.write({path:p,data:b64});await installApk(p,w)}catch(x){w.done('Could not install: '+((x&&x.message)||x))}}
 async function zview(f){const Z=st.zip,en=Z.z.file(f.zn),e=ext(f.name);if(!en)return toast('File not found in ZIP');
  if(e=='apk')return zinstall(f,en);
  if(!KN(e))return toast('No preview for this file type');
@@ -1507,7 +1525,7 @@ $('apg').onclick=async e=>{const d=e.target.closest('.ap');if(!d)return;const p=
  const f=await pick([['Open',()=>FX.appOpen({pkg:p}).catch(()=>toast('Could not open app'))],['App info',()=>FX.appOpen({pkg:p,info:true}).catch(()=>toast('Could not open info'))],
   ['Back up APK',async()=>{toast('Backing up…');try{const r=await FX.appExport({pkg:p,dir:join(st.roots[0].path,'Download/AppBackups')});toast('Saved '+r.path.split('/').pop())}catch(x){toast('Backup failed')}}]]);f&&f()};
 // back button
-if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{
+if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{const iw=document.getElementById('iw');if(iw){if(!iw.querySelector('.iwbtn').hidden)iw.remove();return}
  if(!$('VJ').hidden)jclose();else if(PICK&&PICK.join)joinEnd();else if(!$('VX').hidden)xclose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
