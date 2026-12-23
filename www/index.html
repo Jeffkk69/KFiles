@@ -519,7 +519,7 @@ function toast(m){const t=document.createElement('div');t.id='toast';t.textConte
 async function boot(){const a=await FX.access();$('perm').hidden=a.ok;$('list').hidden=!a.ok;$('fab').hidden=!a.ok;if(!a.ok)return;
  if(!st.roots.length){st.roots=(await FX.roots()).roots;VAULT=(await FX.vault()).path}if(!st.cwd)goHome();zclean()}
 const rf=gone=>{if(st.virt&&!st.home){if(gone)st.items=st.items.filter(f=>!gone.includes(f.path));st.sel.clear();render()}else go(st.cwd)};
-async function go(p){st.zip=null;st.home=0;$('q').placeholder='Search this folder';st.virt='';st.cwd=p;FX.secure&&FX.secure({on:p.startsWith(VAULT)});st.sel.clear();st.q='';$('q').value='';const r=await FX.list({path:p});
+async function go(p){st.home=0;$('q').placeholder='Search this folder';st.virt='';st.cwd=p;FX.secure&&FX.secure({on:p.startsWith(VAULT)});st.sel.clear();st.q='';$('q').value='';const r=await FX.list({path:p});
  st.items=r.files.map(f=>({...f,path:join(p,f.name)}));render()}
 function render(){
  if(st.home)return home();
@@ -560,7 +560,7 @@ function tpump(){for(let n=0;n<TQ.length;){const el=TQ[n],f=el._f,k=tkey(f),h=th
  if(TC.has(k)){TQ.splice(n,1);tio.unobserve(el);paint(el,TC.get(k));continue}
  if(h?theavy>=2:tlight>=6){n++;continue}
  TQ.splice(n,1);tio.unobserve(el);h?theavy++:tlight++;
- let to;Promise.race([makeThumb(f),new Promise((_,no)=>to=setTimeout(no,10000))]).then(r=>{r&&tsave(f)&&tput(k,r);return r},()=>null).then(r=>{clearTimeout(to);tset(k,r);el.isConnected&&paint(el,r);h?theavy--:tlight--;tpump()})}}
+ let to;Promise.race([makeThumb(f),new Promise((_,no)=>to=setTimeout(no,20000))]).then(r=>{r&&tsave(f)&&tput(k,r);return r},()=>null).then(r=>{clearTimeout(to);tset(k,r);el.isConnected&&paint(el,r);h?theavy--:tlight--;tpump()})}}
 // camera JPEGs carry a small preview near the start of the file, so read only that
 async function exifThumb(u){const ac=new AbortController();try{const r=await fetch(u,{signal:ac.signal});if(!r.body)return null;
  const rd=r.body.getReader(),parts=[];let len=0;while(len<131072){const{value,done}=await rd.read();if(done)break;parts.push(value);len+=value.length}
@@ -609,7 +609,7 @@ const pie=u=>{const T=Math.PI*2,f=Math.min(.99,Math.max(.01,u))*T,P=a=>(60+50*Ma
  return`<g transform="translate(${off*Math.sin(m)} ${-off*Math.cos(m)})">${h}<path d="${d}" fill="${top}"/></g>`};
  return`<svg class="pie3" viewBox="0 0 120 124">${slice(f,T,'#e4e7ee','#b9bfcc',7)}${slice(0,f,'#44bcae','#2b877d',0)}</svg>`};
 const DIRS=[['Downloads','Download','⬇️'],['Documents','Documents','📁'],['DCIM','DCIM','📷'],['Pictures','Pictures','🌄'],['Movies','Movies','🎞️'],['Music','Music','🎧']];
-async function goHome(){st.zip=null;st.home=1;st.virt='';st.cwd=st.roots[0].path;st.items=[];st.sel.clear();st.q='';$('q').value='';$('q').hidden=true;$('crumbs').hidden=false;FX.secure&&FX.secure({on:false});
+async function goHome(){st.home=1;st.virt='';st.cwd=st.roots[0].path;st.items=[];st.sel.clear();st.q='';$('q').value='';$('q').hidden=true;$('crumbs').hidden=false;FX.secure&&FX.secure({on:false});
  render();$('list').scrollTop=0;try{st.roots=(await FX.roots()).roots;st.home&&render()}catch(e){}}
 function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}</span>${n}</div>`,b=favs();
  $('crumbs').innerHTML='<span>🏠 Home</span>';$('q').placeholder='Search all files';l.className='home';
@@ -1120,7 +1120,7 @@ function pick(o){return new Promise(r=>{const d=document.createElement('div');d.
   b.addEventListener('touchend',stop,{passive:true});
   b.oncontextmenu=e=>{e.preventDefault();return false}})})}
 async function find(title,o,keepQ){st.sel.clear();if(!keepQ){st.q='';$('q').value=''}toast('Searching…');
- const r=await FX.search({path:st.roots[0].path,hidden:st.hid,...o});st.zip=null;st.home=0;st.virt=title;st.fq=title.startsWith('Search:')?null:{title,o,hid:st.hid};st.items=r.files;render();$('list').scrollTop=0}
+ const r=await FX.search({path:st.roots[0].path,hidden:st.hid,...o});st.home=0;st.virt=title;st.fq=title.startsWith('Search:')?null:{title,o,hid:st.hid};st.items=r.files;render();$('list').scrollTop=0}
 $('q').onkeydown=e=>{if(e.key=='Enter'&&st.q.length>1){e.target.blur();find('Search: '+st.q,{q:st.q},1)}};
 async function del(P){const bin=P[0].startsWith(TR()+'/')||P[0].startsWith(VAULT);
  if(!confirm(bin?'Permanently delete '+P.length+' item(s)?':'Move '+P.length+' item(s) to the recycle bin?'))return;
@@ -1821,7 +1821,7 @@ async function openExternal(uri){if(_ox.u==uri&&Date.now()-_ox.t<4000)return;_ox
   const mt=(r.headers.get('content-type')||'').split(';')[0];let nm=decodeURIComponent(uri.split(/[?#]/)[0].split('/').pop()).split(/[\/:]/).pop()||'file';
   if(mt=='vnd.android.document/directory')return toast('Open that folder from the home screen');
   const b=await r.blob();
-  if(!KN(ext(nm))){let k=MIMEX[mt];if(!k){const h=new Uint8Array(await b.slice(0,12).arrayBuffer()),a=(...v)=>v.every((x,i)=>h[i]==x);k=a(0x50,0x4B)?'zip':a(0x25,0x50,0x44,0x46)?'pdf':a(0xFF,0xD8)?'jpg':a(0x89,0x50,0x4E,0x47)?'png':a(0x47,0x49,0x46)?'gif':(h[4]==0x66&&h[5]==0x74&&h[6]==0x79&&h[7]==0x70)?'mp4':''}if(k)nm+='.'+k}st.zip=null;st.home=0;st.virt='Opened file';st.items=[];render();return view({name:nm,path:'/'+nm,size:b.size,mtime:Date.now(),u:URL.createObjectURL(b)})}
+  if(!KN(ext(nm))){let k=MIMEX[mt];if(!k){const h=new Uint8Array(await b.slice(0,12).arrayBuffer()),a=(...v)=>v.every((x,i)=>h[i]==x);k=a(0x50,0x4B)?'zip':a(0x25,0x50,0x44,0x46)?'pdf':a(0xFF,0xD8)?'jpg':a(0x89,0x50,0x4E,0x47)?'png':a(0x47,0x49,0x46)?'gif':(h[4]==0x66&&h[5]==0x74&&h[6]==0x79&&h[7]==0x70)?'mp4':''}if(k)nm+='.'+k}st.home=0;st.virt='Opened file';st.items=[];render();return view({name:nm,path:'/'+nm,size:b.size,mtime:Date.now(),u:URL.createObjectURL(b)})}
  }catch(e){toast('Could not open file'+(e&&e.message?': '+e.message:''))}}
 const A=C.Plugins&&C.Plugins.App;
 function pickDone(P){P=P.filter(x=>{const f=(L._a||[]).find(y=>y.path==x);return !f||!f.dir});if(!P.length)return;FX.pick({paths:P}).then(r=>{if(r&&r.ok===false)toast('Could not return file')}).catch(()=>toast('Could not return file'))}
