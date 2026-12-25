@@ -462,6 +462,15 @@ body.barup #hd{padding-bottom:4px}
 .iwbar i{display:block;width:40%;height:100%;background:var(--a);animation:iwm 1.1s ease-in-out infinite}
 @keyframes iwm{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 .iwbtn{display:flex;gap:10px}.iwbtn button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:600;background:var(--s2);color:var(--t)}.iwbtn .iwo{background:var(--a);color:#08201d}
+#xtp{position:fixed;z-index:6;width:250px;display:flex;flex-direction:column;padding:6px 0;border-radius:16px;background:#1b1f25;box-shadow:0 8px 30px #0009}
+#xtp::after{content:'';position:absolute;left:var(--ax,50%);bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#1b1f25}
+#xtp #xtc{padding:4px 8px 6px;flex-wrap:wrap}
+#xtp #xtt{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;padding:0 6px;overflow-y:auto;min-height:0}
+#xtp #xtt button{flex:none;text-align:left;padding:9px 12px;border-radius:9px;background:transparent}
+#xtp #xtt button:disabled{opacity:.35}
+#xtp .xsl{padding:8px 12px}#xtp .xsl input{min-width:0}#xtp small{padding:0 12px 4px;font-size:11px;line-height:1.35;color:#8b94a0}
+:root.light #xtp{background:var(--s);color:var(--t)}:root.light #xtp::after{border-top-color:var(--s)}:root.light #VX #xtp #xtt button:not(.on){background:transparent}:root.light #xtp small{color:var(--m)}
+.jt{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;color:var(--a)}.jt select{padding:6px 10px;border-radius:14px;background:var(--s);color:var(--t);border:1px solid var(--s2);font:inherit;font-size:13px}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -469,7 +478,7 @@ body.barup #hd{padding-bottom:4px}
 <button id="sc"><i>📷</i><small>Scan</small></button><button id="vw"><i>▦</i><small>View</small></button><button id="so"><i>⇅</i><small>Sort</small></button><button id="mo"><i>⋮</i><small>More</small></button></div></header>
 <div id="perm" hidden><div style="font-size:60px">📁</div><div><b>Allow access to all files</b><br><span style="color:var(--m)">Turn on “Allow access to manage all files” for this app, then come back.</span></div><button id="grant">Open settings</button></div>
 <div id="list"></div>
-<div id="VJ" class="tool" hidden><header><button id="jx">✕</button><b style="flex:1">Join videos</b><button id="jsave">Join</button></header><div id="jinfo"></div><div id="jopt"><label>Transition <select id="jtr"><option value="none">None</option><option value="fade">Fade</option><option value="flash">Flash</option><option value="zoom">Zoom</option><option value="whip">Whip</option><option value="shutter">Shutter</option><option value="pop">Pop</option><option value="rise">Rise</option></select></label><button id="jmusic">♪ Add music</button></div><div id="jl"></div>
+<div id="VJ" class="tool" hidden><header><button id="jx">✕</button><b style="flex:1">Join videos</b><button id="jsave">Join</button></header><div id="jinfo"></div><div id="jopt"><label>All splices <select id="jtr"><option value="none">None</option><option value="fade">Fade</option><option value="flash">Flash</option><option value="zoom">Zoom</option><option value="whip">Whip</option><option value="shutter">Shutter</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="mixed" hidden>Mixed</option></select></label><button id="jmusic">♪ Add music</button></div><div id="jl"></div>
 <div id="jbusy" hidden><b id="jmsg">Joining…</b><progress id="jprog" max="100"></progress><button id="jstop">Cancel</button></div></div>
 <div id="xms" hidden><header><button id="xmsx" class="ic" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><b style="flex:1;font-size:16px;font-weight:500">Choose music</b></header><input id="xmq" type="search" placeholder="Search songs"><div id="xml"></div></div>
 <div id="VX" hidden><header><button id="xx" class="ic" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><div class="xt"><b>Edit video</b><small id="xname"></small></div><button id="xjoin" class="ic" aria-label="Join videos"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg></button><button id="xsave">Save</button></header>
@@ -524,8 +533,7 @@ function toast(m){const t=document.createElement('div');t.id='toast';t.textConte
 async function boot(){const a=await FX.access();$('perm').hidden=a.ok;$('list').hidden=!a.ok;$('fab').hidden=!a.ok;if(!a.ok)return;
  if(!st.roots.length){st.roots=(await FX.roots()).roots;VAULT=(await FX.vault()).path}if(!st.cwd)goHome();zclean()}
 const rf=gone=>{if(st.virt&&!st.home){if(gone)st.items=st.items.filter(f=>!gone.includes(f.path));st.sel.clear();render()}else go(st.cwd)};
-function zexit(){if(st.zip&&st.zip.bu)URL.revokeObjectURL(st.zip.bu);st.zip=null}
-async function go(p){zexit();st.home=0;$('q').placeholder='Search this folder';st.virt='';st.cwd=p;FX.secure&&FX.secure({on:p.startsWith(VAULT)});st.sel.clear();st.q='';$('q').value='';const r=await FX.list({path:p});
+async function go(p){st.home=0;$('q').placeholder='Search this folder';st.virt='';st.cwd=p;FX.secure&&FX.secure({on:p.startsWith(VAULT)});st.sel.clear();st.q='';$('q').value='';const r=await FX.list({path:p});
  st.items=r.files.map(f=>({...f,path:join(p,f.name)}));render()}
 function render(){
  if(st.home)return home();
@@ -615,7 +623,7 @@ const pie=u=>{const T=Math.PI*2,f=Math.min(.99,Math.max(.01,u))*T,P=a=>(60+50*Ma
  return`<g transform="translate(${off*Math.sin(m)} ${-off*Math.cos(m)})">${h}<path d="${d}" fill="${top}"/></g>`};
  return`<svg class="pie3" viewBox="0 0 120 124">${slice(f,T,'#e4e7ee','#b9bfcc',7)}${slice(0,f,'#44bcae','#2b877d',0)}</svg>`};
 const DIRS=[['Downloads','Download','⬇️'],['Documents','Documents','📁'],['DCIM','DCIM','📷'],['Pictures','Pictures','🌄'],['Movies','Movies','🎞️'],['Music','Music','🎧']];
-async function goHome(){zexit();st.home=1;st.virt='';st.cwd=st.roots[0].path;st.items=[];st.sel.clear();st.q='';$('q').value='';$('q').hidden=true;$('crumbs').hidden=false;FX.secure&&FX.secure({on:false});
+async function goHome(){st.home=1;st.virt='';st.cwd=st.roots[0].path;st.items=[];st.sel.clear();st.q='';$('q').value='';$('q').hidden=true;$('crumbs').hidden=false;FX.secure&&FX.secure({on:false});
  render();$('list').scrollTop=0;try{st.roots=(await FX.roots()).roots;st.home&&render()}catch(e){}}
 function home(){const l=$('list'),tile=(a,i,n)=>`<div class="hm" ${a}><span>${i}</span>${n}</div>`,b=favs();
  $('crumbs').innerHTML='<span>🏠 Home</span>';$('q').placeholder='Search all files';l.className='home';
@@ -1126,7 +1134,7 @@ function pick(o){return new Promise(r=>{const d=document.createElement('div');d.
   b.addEventListener('touchend',stop,{passive:true});
   b.oncontextmenu=e=>{e.preventDefault();return false}})})}
 async function find(title,o,keepQ){st.sel.clear();if(!keepQ){st.q='';$('q').value=''}toast('Searching…');
- const r=await FX.search({path:st.roots[0].path,hidden:st.hid,...o});zexit();st.home=0;st.virt=title;st.fq=title.startsWith('Search:')?null:{title,o,hid:st.hid};st.items=r.files;render();$('list').scrollTop=0}
+ const r=await FX.search({path:st.roots[0].path,hidden:st.hid,...o});st.home=0;st.virt=title;st.fq=title.startsWith('Search:')?null:{title,o,hid:st.hid};st.items=r.files;render();$('list').scrollTop=0}
 $('q').onkeydown=e=>{if(e.key=='Enter'&&st.q.length>1){e.target.blur();find('Search: '+st.q,{q:st.q},1)}};
 async function del(P){const bin=P[0].startsWith(TR()+'/')||P[0].startsWith(VAULT);
  if(!confirm(bin?'Permanently delete '+P.length+' item(s)?':'Move '+P.length+' item(s) to the recycle bin?'))return;
@@ -1538,7 +1546,7 @@ $('apg').onclick=async e=>{const d=e.target.closest('.ap');if(!d)return;const p=
   ['Back up APK',async()=>{toast('Backing up…');try{const r=await FX.appExport({pkg:p,dir:join(st.roots[0].path,'Download/AppBackups')});toast('Saved '+r.path.split('/').pop())}catch(x){toast('Backup failed')}}]]);f&&f()};
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{const iw=document.getElementById('iw');if(iw){if(!iw.querySelector('.iwbtn').hidden)iw.remove();return}
- if(!$('VJ').hidden)jclose();else if(PICK&&PICK.join)joinEnd();else if(!$('VX').hidden)xclose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
+ if(X&&X.menu&&!$('VX').hidden)xmenuClose();else if(!$('VJ').hidden)jclose();else if(PICK&&PICK.join)joinEnd();else if(!$('VX').hidden)xclose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme!='dark');
@@ -1546,19 +1554,36 @@ setTheme(localStorage.fx_theme!='dark');
 // join videos (needs the native VideoEdit plugin)
 let J=null;
 const jfmt=ms=>ms?Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(1).padStart(4,'0'):'…';
-function joinV(P){if(!VE())return toast('Rebuild the APK to use the video editor');J={items:P.map(p=>({path:p,name:p.split('/').pop(),d:0})),busy:false,tr:'none',music:null};st.sel.clear();render();$('VJ').hidden=false;$('jbusy').hidden=true;jopt();jdraw()}
+function joinV(P){if(!VE())return toast('Rebuild the APK to use the video editor');J={items:P.map(p=>({path:p,name:p.split('/').pop(),d:0})),busy:false,tr:[],music:null};st.sel.clear();render();$('VJ').hidden=false;$('jbusy').hidden=true;jopt();jdraw()}
 function jinfo(){if(!J)return;const n=J.items.length,t=J.items.reduce((a,x)=>a+x.d,0);$('jinfo').textContent=n+' videos · '+(J.items.every(x=>x.d)?'total '+jfmt(t)+' · ':'')+'saved beside the first one';$('jsave').disabled=n<2}
 function jdraw(){if(!J)return;const l=$('jl');l.textContent='';
- J.items.forEach((x,i)=>{const r=document.createElement('div');r.className='jr';r.innerHTML=`<video muted playsinline preload="metadata"></video><div><b></b><small>${jfmt(x.d)}</small></div><button data-a="up" data-i="${i}" ${i?'':'disabled'}>▲</button><button data-a="dn" data-i="${i}" ${i<J.items.length-1?'':'disabled'}>▼</button><button data-a="rm" data-i="${i}">✕</button>`;
+ J.items.forEach((x,i)=>{if(i){const g=document.createElement('label'),sel=$('jtr').cloneNode(true);g.className='jt';sel.removeAttribute('id');sel.querySelector('[value=mixed]').remove();sel.dataset.j=i-1;sel.value=jtr(i-1);sel.setAttribute('aria-label','Transition between video '+i+' and '+(i+1));g.append('✦',sel);l.append(g)}
+  const r=document.createElement('div');r.className='jr';r.innerHTML=`<video muted playsinline preload="metadata"></video><div><b></b><small>${jfmt(x.d)}</small></div><button data-a="up" data-i="${i}" ${i?'':'disabled'}>▲</button><button data-a="dn" data-i="${i}" ${i<J.items.length-1?'':'disabled'}>▼</button><button data-a="rm" data-i="${i}">✕</button>`;
   r.querySelector('b').textContent=x.name;const v=r.querySelector('video'),sm=r.querySelector('small');
-  v.onloadedmetadata=()=>{x.d=Math.round(v.duration*1000)||0;sm.textContent=jfmt(x.d);jinfo()};v.src=url(x.path)+'#t=0.3';l.append(r)});jinfo()}
+  v.onloadedmetadata=()=>{x.d=Math.round(v.duration*1000)||0;sm.textContent=jfmt(x.d);jinfo()};v.src=url(x.path)+'#t=0.3';l.append(r)});jopt();jinfo()}
+const jtr=i=>J.tr[i]||'none';
+$('jl').onchange=e=>{const j=e.target.dataset.j;if(j==null||!J||J.busy)return;J.tr[+j]=e.target.value;jopt()};
 $('jl').onclick=e=>{const b=e.target.closest('button');if(!b||!J||J.busy)return;const i=+b.dataset.i,a=b.dataset.a,it=J.items;
  if(a=='rm')it.splice(i,1);else{const k=a=='up'?i-1:i+1;[it[i],it[k]]=[it[k],it[i]]}jdraw()};
-function jclose(){if(J&&J.busy){if(confirm('Stop joining?'))VE().cancel();return}J=null;$('jl').textContent='';$('VJ').hidden=true}
-$('jx').onclick=jclose;$('jstop').onclick=()=>VE().cancel();
-$('jsave').onclick=async()=>{if(!J||J.busy||J.items.length<2)return;const j=J;j.busy=true;$('jbusy').hidden=false;$('jmsg').textContent='Joining '+j.items.length+' videos…';$('jprog').removeAttribute('value');
- const t=setInterval(async()=>{try{const r=await VE().progress();if(r.percent!=null)$('jprog').value=r.percent}catch(e){}},500);
- try{const r=await VE().join({paths:j.items.map(x=>x.path),transition:j.tr=='none'?null:{type:j.tr,ms:600},music:j.music?{path:j.music.path,volume:.8,orig:1,fade:true}:null});toast('Saved '+r.files.join(', ')+(r.muted?' (no sound: one clip had none)':''));rf();clearInterval(t);j.busy=false;jclose();return}catch(e){toast((e&&e.message)||'Could not join')}
+function jclose(){if(J&&J.busy){if(confirm('Stop joining?')){J.stop=true;VE().cancel()}return}J=null;$('jl').textContent='';$('VJ').hidden=true}
+$('jx').onclick=jclose;$('jstop').onclick=()=>{if(J)J.stop=true;VE().cancel()};
+// the native join takes one transition per call: join each run of matching splices, feeding the result into the next
+function jsteps(paths,tr){const S=[];for(let i=1;i<paths.length;i++){const t=tr[i-1]||'none',k=S[S.length-1];if(k&&k.type==t)k.add.push(paths[i]);else S.push({type:t,add:[paths[i]]})}return S}
+$('jsave').onclick=async()=>{if(!J||J.busy||J.items.length<2)return;const j=J,paths=j.items.map(x=>x.path),steps=jsteps(paths,j.tr),temps=[];let done=0,muted=false,r=null,out=null;
+ j.busy=true;j.stop=false;$('jbusy').hidden=false;$('jprog').removeAttribute('value');
+ const t=setInterval(async()=>{try{const q=await VE().progress();if(q.percent!=null)$('jprog').value=(done*100+q.percent)/steps.length}catch(e){}},500);
+ try{for(const s of steps){if(j.stop)throw new Error('Cancelled');
+   $('jmsg').textContent='Joining '+paths.length+' videos…'+(steps.length>1?' (step '+(done+1)+' of '+steps.length+')':'');
+   const last=done==steps.length-1;
+   r=await VE().join({paths:[out||paths[0],...s.add],transition:s.type=='none'?null:{type:s.type,ms:600},music:last&&j.music?{path:j.music.path,volume:.8,orig:1,fade:true}:null});
+   muted=muted||r.muted;done++;
+   const f=r.files[0];out=f.includes('/')?f:join(parent(out||paths[0]),f);if(!last)temps.push(out)}
+  let names=r.files.map(f=>f.split('/').pop());
+  // drop the in-between files, then give the result the plain name the first step used
+  if(temps.length){const want=temps[0];for(const p of temps)await FX.remove({path:p});temps.length=0;
+   try{if((await FX.rename({from:out,to:want})).ok)names=[want.split('/').pop()]}catch(e){}}
+  toast('Saved '+names.join(', ')+(muted?' (no sound: one clip had none)':''));rf();clearInterval(t);j.busy=false;jclose();return}
+ catch(e){toast((e&&e.message)||'Could not join');for(const p of temps)try{await FX.remove({path:p})}catch(x){}rf()}
  clearInterval(t);j.busy=false;$('jbusy').hidden=true};
 // join: from the editor, jump to the normal Videos page to pick the other clips
 function joinStart(){if(!VE())return toast('Rebuild the APK to use the video editor');if(!X||X.busy)return;
@@ -1663,7 +1688,7 @@ $('xclrcut').onclick=()=>{X.cuts=[];X.sel=-1;xdraw();xinfo()};
 const xzoom=f=>{X.zoom=Math.max(1,Math.min(8,X.zoom*f));xsize();const s=$('xsc');s.scrollLeft=XV.currentTime/(XV.duration||1)*$('xin').offsetWidth-s.clientWidth/2+20};
 $('xzi').onclick=()=>xzoom(1.6);$('xzo').onclick=()=>xzoom(1/1.6);
 new ResizeObserver(()=>X&&X.d&&xsize()).observe($('xsc'));
-function xui(){if(!X)return;const sp=X.mode=='split',tab=X.tab||X.mode;$('xcutbar').hidden=tab!='cut';$('xsp').hidden=tab!='split';$('xshape').hidden=tab!='crop';$('xmu').hidden=tab!='music';$('xtp').hidden=tab!='trans';if(tab=='music')xmuDraw();if(tab=='trans')xtpDraw();$('xcuts').hidden=sp;xinfo();
+function xui(){if(!X)return;const sp=X.mode=='split',tab=X.tab||X.mode;$('xcutbar').hidden=tab!='cut';$('xsp').hidden=tab!='split';$('xshape').hidden=tab!='crop';$('xmu').hidden=tab!='music';$('xtp').hidden=tab!='trans'||!X.menu;if(tab=='music')xmuDraw();if(tab=='trans'){xtpDraw();xmenuPos()}$('xcuts').hidden=sp;xinfo();
  $('xpts').textContent=X.pts.length?X.pts.map(xfmt).join(', ')+' → '+(X.pts.length+1)+' clips':'Move to a point, then tap Split here';
  document.querySelectorAll('#xmodes button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
  document.querySelectorAll('#xshape button').forEach(b=>b.classList.toggle('on',b.dataset.s==X.shape));
@@ -1672,7 +1697,7 @@ function xui(){if(!X)return;const sp=X.mode=='split',tab=X.tab||X.mode;$('xcutba
 function xlayout(){if(!X||!XV.videoWidth)return;const s=$('xstage'),W=s.clientWidth-32,H=s.clientHeight-32,k=Math.min(W/XV.videoWidth,H/XV.videoHeight),w=XV.videoWidth*k,h=XV.videoHeight*k;
  X.k=X.rot%180?Math.min(W/h,H/w):1;X.w=w;X.h=h;Object.assign($('xwrap').style,{width:w+'px',height:h+'px',left:(s.clientWidth-w)/2+'px',top:(s.clientHeight-h)/2+'px',transform:`rotate(${X.rot}deg) scale(${X.k})`})}
 new ResizeObserver(xlayout).observe($('xstage'));
-$('xmodes').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.t){X.tab=b.dataset.t;if(X.tab=='trans'&&X.mode=='cut'&&xjoins().includes(X.cuts[X.sel]))X.trT=X.sel;if(X.tab=='cut'||X.tab=='split')X.mode=X.tab;xdraw();xui()}};
+$('xmodes').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.t){X.menu=b.dataset.t=='trans'&&!(X.tab=='trans'&&X.menu);X.tab=b.dataset.t;if(X.tab=='trans'&&X.mode=='cut'&&xjoins().includes(X.cuts[X.sel]))X.trT=X.sel;if(X.tab=='cut'||X.tab=='split')X.mode=X.tab;xdraw();xui()}};
 $('xshape').onclick=e=>{const b=e.target.closest('button');if(!b)return;X.shape=b.dataset.s;const r=+X.shape;
  if(X.shape=='0')X.box={x:0,y:0,w:1,h:1};else if(!r)X.box={x:.1,y:.1,w:.8,h:.8};
  else{const want=X.rot%180?1/r:r,v=XV.videoWidth/XV.videoHeight||1,w=Math.min(1,want/v),h=Math.min(1,v/want);X.box={x:(1-w)/2,y:(1-h)/2,w,h}}xui()};
@@ -1751,7 +1776,7 @@ function xdeco(){if(!X||!X.d)return;const d=X.d,p=t=>t/d*100+'%',m=X.music,ln=$(
  if(m){const[a,b]=xmr(m);ln.textContent='♪ '+m.name;ln.classList.toggle('f',!!m.fade);ln.style.left=p(a);ln.style.right=(100-b/d*100)+'%';ln.style.setProperty('--fw',Math.min(1500,(b-a)/2)/Math.max(1,b-a)*100+'%')}}
 $('xdc').addEventListener('pointerdown',e=>{if(e.target.closest('.xtm'))e.stopPropagation()});
 $('xdc').addEventListener('click',e=>{const m=e.target.closest('.xtm');if(!m||!X)return;e.stopPropagation();const c=m.dataset.c;
- X.trT=c=='ends'?'ends':+c;X.tab='trans';xdraw();xui()});
+ X.trT=c=='ends'?'ends':+c;X.tab='trans';X.menu=true;xdraw();xui()});
 // editor: music tab
 function xout(t){if(X.mode!='cut')return t;let o=t;for(const k of X.cuts){if(t>=k.b)o-=k.b-k.a;else if(t>k.a)o-=t-k.a}return Math.max(0,o)}
 const xmr=m=>[m.from||0,m.to==null?X.d:m.to];
@@ -1789,16 +1814,22 @@ function xtpDraw(){if(!X)return;xdeco();const T=xtT(),t=xtE(),J=xjoins();
  document.querySelectorAll('#xtt button').forEach(b=>{b.classList.toggle('on',b.dataset.tt==t.type);b.disabled=T=='ends'&&!['none','fade','flash'].includes(b.dataset.tt)});
  $('xtl').value=Math.round(t.ms/100);$('xtl').disabled=t.type=='none';$('xtv').textContent=(t.ms/1000).toFixed(1)+'s';
  const where=T=='all'?'Every cut: ':T=='ends'?'Very start and end of the video: ':'Selected transition: ';
- $('xth').textContent=where+XTD[t.type]+(J.length?' Tap a ✦ on the timeline to pick one. None removes it.':' Make a cut to have a join to put it on.')}
+ $('xth').textContent=where+XTD[t.type]+(J.length?' Tap a ✦ on the timeline to pick one.':' Make a cut to have a join to put it on.')}
 $('xtc').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;const c=b.dataset.c;X.trT=c=='all'||c=='ends'?c:+c;xtpDraw()};
 $('xtt').onclick=e=>{const b=e.target.closest('button');if(!b||!X||b.disabled)return;const ty=b.dataset.tt,T=xtT();
- if(T=='all'){X.tr.type=ty;X.cuts.forEach(k=>{delete k.tr})}else if(T=='ends')X.ends.type=ty;else X.cuts[T].tr={type:ty,ms:xeff(X.cuts[T]).ms};xtpDraw()};
+ if(T=='all'){X.tr.type=ty;X.cuts.forEach(k=>{delete k.tr})}else if(T=='ends')X.ends.type=ty;else X.cuts[T].tr={type:ty,ms:xeff(X.cuts[T]).ms};xmenuClose();xtpDraw()};
 $('xtl').oninput=e=>{if(!X)return;const ms=+e.target.value*100,T=xtT();
  if(T=='all'){X.tr.ms=ms;X.cuts.forEach(k=>{if(k.tr)k.tr.ms=ms})}else if(T=='ends')X.ends.ms=ms;else{const k=X.cuts[T];k.tr={type:xeff(k).type,ms}}
  $('xtv').textContent=(ms/1000).toFixed(1)+'s'};
+// the transition menu sits just above its button, kept inside the screen
+function xmenuPos(){const m=$('xtp');if(m.hidden)return;const b=document.querySelector('#xmodes [data-t="trans"]').getBoundingClientRect(),w=m.offsetWidth,c=b.left+b.width/2,l=Math.max(8,Math.min(innerWidth-w-8,c-w/2));
+ m.style.left=l+'px';m.style.bottom=(innerHeight-b.top+10)+'px';m.style.maxHeight=(b.top-18)+'px';m.style.setProperty('--ax',(c-l)+'px')}
+function xmenuClose(){if(X&&X.menu){X.menu=false;$('xtp').hidden=true}}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#xtp,.xtm,#xmodes [data-t="trans"]'))xmenuClose()},true);
+addEventListener('resize',xmenuPos);
 // join: transition and music
-function jopt(){if(!J)return;$('jtr').value=J.tr;$('jmusic').textContent=J.music?'♪ '+J.music.name+'  ✕':'♪ Add music'}
-$('jtr').onchange=e=>{if(J)J.tr=e.target.value};
+function jopt(){if(!J)return;const a=J.items.slice(1).map((x,i)=>jtr(i));$('jtr').value=a.every(t=>t==a[0])?a[0]||'none':'mixed';$('jmusic').textContent=J.music?'♪ '+J.music.name+'  ✕':'♪ Add music'}
+$('jtr').onchange=e=>{if(J&&!J.busy){J.tr=J.items.slice(1).map(()=>e.target.value);jdraw()}};
 $('jmusic').onclick=()=>{if(!J||J.busy)return;if(J.music){J.music=null;jopt();return}musicSheet(f=>{if(J){J.music={path:f.path,name:f.name};jopt()}})};
 $('xsave').onclick=async()=>{if(!X.d||X.busy)return;const parts=xplan(),crop=X.shape=='0'?null:X.box;
  if(!parts)return toast('Add a split point first');
@@ -1827,7 +1858,7 @@ async function openExternal(uri){if(_ox.u==uri&&Date.now()-_ox.t<4000)return;_ox
   const mt=(r.headers.get('content-type')||'').split(';')[0];let nm=decodeURIComponent(uri.split(/[?#]/)[0].split('/').pop()).split(/[\/:]/).pop()||'file';
   if(mt=='vnd.android.document/directory')return toast('Open that folder from the home screen');
   const b=await r.blob();
-  if(!KN(ext(nm))){let k=MIMEX[mt];if(!k){const h=new Uint8Array(await b.slice(0,12).arrayBuffer()),a=(...v)=>v.every((x,i)=>h[i]==x);k=a(0x50,0x4B)?'zip':a(0x25,0x50,0x44,0x46)?'pdf':a(0xFF,0xD8)?'jpg':a(0x89,0x50,0x4E,0x47)?'png':a(0x47,0x49,0x46)?'gif':(h[4]==0x66&&h[5]==0x74&&h[6]==0x79&&h[7]==0x70)?'mp4':''}if(k)nm+='.'+k}zexit();st.home=0;st.virt='Opened file';st.items=[];render();return view({name:nm,path:'/'+nm,size:b.size,mtime:Date.now(),u:URL.createObjectURL(b)})}
+  if(!KN(ext(nm))){let k=MIMEX[mt];if(!k){const h=new Uint8Array(await b.slice(0,12).arrayBuffer()),a=(...v)=>v.every((x,i)=>h[i]==x);k=a(0x50,0x4B)?'zip':a(0x25,0x50,0x44,0x46)?'pdf':a(0xFF,0xD8)?'jpg':a(0x89,0x50,0x4E,0x47)?'png':a(0x47,0x49,0x46)?'gif':(h[4]==0x66&&h[5]==0x74&&h[6]==0x79&&h[7]==0x70)?'mp4':''}if(k)nm+='.'+k}st.home=0;st.virt='Opened file';st.items=[];render();return view({name:nm,path:'/'+nm,size:b.size,mtime:Date.now(),u:URL.createObjectURL(b)})}
  }catch(e){toast('Could not open file'+(e&&e.message?': '+e.message:''))}}
 const A=C.Plugins&&C.Plugins.App;
 function pickDone(P){P=P.filter(x=>{const f=(L._a||[]).find(y=>y.path==x);return !f||!f.dir});if(!P.length)return;FX.pick({paths:P}).then(r=>{if(r&&r.ok===false)toast('Could not return file')}).catch(()=>toast('Could not return file'))}
