@@ -488,6 +488,19 @@ body.barup #hd{padding-bottom:4px}
 #xtp .xsl{padding:8px 12px}#xtp .xsl input{min-width:0}#xtp small{padding:0 12px 4px;font-size:11px;line-height:1.35;color:#8b94a0}
 :root.light #VX .xpop{background:var(--s);color:var(--t)}:root.light #xcar{border-top-color:var(--s)}:root.light #VX .xpop.list button:not(.on){background:transparent}:root.light #VX #xtp #xtt button:not(.on){background:transparent}:root.light #xtp small{color:var(--m)}
 .jt{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;color:var(--a)}.jt select{padding:6px 10px;border-radius:14px;background:var(--s);color:var(--t);border:1px solid var(--s2);font:inherit;font-size:13px}
+#vobg{position:fixed;inset:0;z-index:8}
+#vopt{position:fixed;z-index:9;width:280px;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:var(--s);color:var(--t);box-shadow:0 8px 30px #0007}
+#vopt[hidden],#vobg[hidden]{display:none}
+#vopt button{flex:none;min-height:40px;border-radius:9px;background:var(--s2);color:var(--t)}#vopt .seg{display:flex;gap:6px}#vopt .seg button{flex:1}#vopt .seg button.on{background:var(--a);color:#08201c}
+#vopt label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:34px;flex:none}#vopt label input[type=range]{flex:1;min-width:0;accent-color:var(--a)}#vopt label em{font-style:normal;width:40px;text-align:right}#vopt .ck input{width:20px;height:20px;accent-color:var(--a)}
+#list.grid{grid-template-columns:repeat(var(--cols,4),minmax(0,1fr))}
+#list.grid .ic{width:var(--gi,100%);height:auto;aspect-ratio:1;margin-inline:auto;font-size:var(--gf,68px)}
+#list.grid .nm b{font-size:calc(14px*var(--ts,1))}#list.grid .nm small{display:block;font-size:calc(11px*var(--ts,1))}
+#list.grid.nonames .nm b{display:none}
+#list:not(.grid):not(.home):not(:has(>.empty)){display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));align-content:start;grid-auto-rows:max-content}
+#list:not(.grid):not(.home) .ic{width:var(--li,52px);height:var(--li,52px);font-size:calc(var(--li,52px)*.6)}
+#list:not(.grid):not(.home) .it{min-width:0}#list:not(.grid):not(.home) .nm{min-width:0}
+#list:not(.grid):not(.home) .nm b{font-size:calc(16px*var(--ts,1))}#list:not(.grid):not(.home) .nm small{font-size:calc(13px*var(--ts,1))}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -498,6 +511,7 @@ body.barup #hd{padding-bottom:4px}
 <div id="VJ" class="tool" hidden><header><button id="jx">✕</button><b style="flex:1">Join videos</b><button id="jsave">Join</button></header><div id="jinfo"></div><div id="jopt"><label>All splices <select id="jtr"><option value="none">None</option><option value="fade">Fade</option><option value="flash">Flash</option><option value="zoom">Zoom</option><option value="whip">Whip</option><option value="shutter">Shutter</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="mixed" hidden>Mixed</option></select></label><button id="jmusic">♪ Add music</button></div><div id="jl"></div>
 <div id="jbusy" hidden><b id="jmsg">Joining…</b><progress id="jprog" max="100"></progress><button id="jstop">Cancel</button></div></div>
 <div id="xms" hidden><header><button id="xmsx" class="ic" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><b style="flex:1;font-size:16px;font-weight:500">Choose music</b></header><input id="xmq" type="search" placeholder="Search songs"><div id="xml"></div></div>
+<div id="vobg" hidden></div><div id="vopt" hidden></div>
 <div id="VX" hidden><header><button id="xx" class="ic" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><div class="xt"><b>Edit video</b><small id="xname"></small></div><button id="xjoin" class="ic" aria-label="Join videos"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg></button><button id="xsave">Save</button></header>
  <div id="xstage"><div id="xwrap"><video id="xv" playsinline preload="auto"></video><div id="xbox" hidden><i data-h="tl"></i><i data-h="br"></i></div></div><button id="xgrab" class="ic" aria-label="Grab frame"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></button></div>
  <div id="xpanel"><div class="xr" id="xtr"><button id="xplay" aria-label="Play"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><button id="xprev" class="ic" aria-label="Preview from start"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button><span id="xtime"></span><small id="xinfo"></small></div>
@@ -556,6 +570,8 @@ async function boot(){const a=await FX.access();$('perm').hidden=a.ok;$('list').
 const rf=gone=>{if(st.virt&&!st.home){if(gone)st.items=st.items.filter(f=>!gone.includes(f.path));st.sel.clear();render()}else go(st.cwd)};
 async function go(p){st.home=0;$('q').placeholder='Search this folder';st.virt='';st.cwd=p;FX.secure&&FX.secure({on:p.startsWith(VAULT)});st.sel.clear();st.q='';$('q').value='';const r=await FX.list({path:p});
  st.items=r.files.map(f=>({...f,path:join(p,f.name)}));render()}
+const VDEF={gc:4,lc:1,gi:100,li:52,tx:100,gn:true,gd:false,gs:false,ld:true,ls:true};
+let VO={...VDEF};try{Object.assign(VO,JSON.parse(localStorage.fx_vopt||'{}'))}catch(e){}
 function render(){
  if(st.home)return home();
  const c=$('crumbs'),parts=st.cwd.split('/').filter(Boolean);let acc='';
@@ -563,8 +579,9 @@ function render(){
  let a=st.items.filter(f=>f.name.toLowerCase().includes(st.q.toLowerCase())&&(st.hid||st.virt||(st.cwd||'').startsWith(VAULT)||!f.name.startsWith('.')));
  a.sort((x,y)=>y.dir-x.dir||(st.sort=='size'?y.size-x.size:st.sort=='date'?y.mtime-x.mtime:x.name.toLowerCase().localeCompare(y.name.toLowerCase())));
  const l=$('list');l.className=st.view=='grid'?'grid':'';
- l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}${!f.dir&&(IMG.has(ext(f.name))||VID.has(ext(f.name)))?' pv':''}" data-p="${esc(f.path)}"><div class="ic">${ficon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${st.view=='list'?`<small>${st.virt&&!st.zip?esc(parent(f.path))+' · ':''}${new Date(f.mtime).toLocaleDateString()}${f.dir?'':' · '+sz(f.size)}</small>`:''}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
- l._a=a;thumbs(a);bar()}
+ l.innerHTML=a.length?a.map(f=>`<div class="it${st.sel.has(f.path)?' on':''}${!f.dir&&(IMG.has(ext(f.name))||VID.has(ext(f.name)))?' pv':''}" data-p="${esc(f.path)}"><div class="ic">${ficon(f)}</div><div class="nm"><b>${esc(f.name)}</b>${fmeta(f)}</div></div>`).join(''):'<div class="empty">This folder is empty</div>';
+ l._a=a;vApply();thumbs(a);bar()}
+function fmeta(f){const k=st.view=='grid'?'g':'l',t=[];if(st.virt&&!st.zip&&k=='l')t.push(esc(parent(f.path)));if(VO[k+'d'])t.push(new Date(f.mtime).toLocaleDateString());if(VO[k+'s']&&!f.dir)t.push(sz(f.size));return t.length?`<small>${t.join(' · ')}</small>`:''}
 function bar(){const b=$('bar'),n=st.sel.size;b.hidden=!!PICK||!(n||st.clip);if(PICK){$('pkd').hidden=!n;$('pkd').textContent=(PICK.join?'Join (':'Select (')+n+')';document.body.classList.remove('picking','barup');return}document.body.classList.toggle('picking',!!n);document.body.classList.toggle('barup',!!(n||st.clip));
  b.innerHTML=n?`<button data-a="copy">Copy</button><button data-a="cut">Cut</button><button data-a="ren">Rename</button><button data-a="del">Delete</button><button data-a="more">⋯</button>`
  :st.clip?`<button data-a="paste">Paste here (${st.clip.paths.length})</button><button data-a="no">Cancel</button>`:''}
@@ -697,8 +714,24 @@ $('bar').onclick=async e=>{const a=e.target.dataset.a,P=[...st.sel];if(!a)return
  else if(a=='del')await del(P)
  else if(a=='ren'){if(P.length!=1)return toast('Select one item to rename');const n=await askText('New name',P[0].split('/').pop());if(n){const r=await FX.rename({from:P[0],to:join(parent(P[0]),n)});if(!r.ok)toast('Rename failed');rf()}}};
 $('fab').onclick=async()=>{if(st.home||st.virt)return toast('Open a folder first');const n=await askText('Folder name');if(n){const r=await FX.mkdir({path:join(st.cwd,n)});if(!r.ok)toast('Could not create folder');rf()}};
-const vwBtn=()=>$('vw').firstChild.textContent=st.view=='list'?'▦':'≣';vwBtn();
-$('vw').onclick=()=>{st.view=st.view=='list'?'grid':'list';localStorage.fx_view=st.view;vwBtn();render()};
+// View menu: layout, columns, icon and text size, what each item shows
+function vApply(){const l=$('list'),g=st.view=='grid',r=document.documentElement.style,cols=g?VO.gc:VO.lc;
+ r.setProperty('--cols',cols);r.setProperty('--gi',VO.gi+'%');r.setProperty('--li',VO.li+'px');r.setProperty('--ts',VO.tx/100);
+ r.setProperty('--gf',Math.round(Math.max(20,((l.clientWidth||innerWidth)-8)/cols-10)*VO.gi/100*.8)+'px');
+ l.classList.toggle('nonames',g&&!VO.gn)}
+function vDraw(){const g=st.view=='grid',k=g?'g':'l',sl=(n,key,min,max,step,unit)=>`<label>${n}<input type="range" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${VO[key]}"><em>${VO[key]}${unit}</em></label>`,ck=(n,key)=>`<label class="ck"><input type="checkbox" data-k="${key}"${VO[key]?' checked':''}>${n}</label>`;
+ $('vopt').innerHTML=`<div class="seg"><button data-v="grid"${g?' class="on"':''}>Grid</button><button data-v="list"${g?'':' class="on"'}>List</button></div>`
+ +sl('Columns',k+'c',g?2:1,g?8:3,1,'')+(g?sl('Icon size','gi',40,100,5,'%'):sl('Icon size','li',28,96,4,''))+sl('Text size','tx',70,160,10,'%')
+ +(g?ck('Show names','gn'):'')+ck('Show date',k+'d')+ck('Show size',k+'s')+'<button data-v="reset">Reset</button>'}
+function vClose(){$('vopt').hidden=$('vobg').hidden=true}
+$('vw').firstChild.textContent='▦';
+$('vw').onclick=()=>{vDraw();const m=$('vopt');m.hidden=$('vobg').hidden=false;const b=$('vw').getBoundingClientRect(),w=m.offsetWidth,c=b.left+b.width/2,x=Math.max(8,Math.min(innerWidth-w-8,c-w/2));
+ m.style.left=x+'px';m.style.bottom=(innerHeight-b.top+10)+'px';m.style.maxHeight=(b.top-20)+'px'};
+$('vobg').onclick=vClose;
+$('vopt').oninput=e=>{const t=e.target,k=t.dataset.k;if(!k)return;VO[k]=t.type=='checkbox'?t.checked:+t.value;localStorage.fx_vopt=JSON.stringify(VO);
+ if(t.type=='range'){t.nextElementSibling.textContent=t.value+(k=='gi'||k=='tx'?'%':'');vApply()}else render()};
+$('vopt').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(v=='reset'){VO={...VDEF};delete localStorage.fx_vopt}else{st.view=v;localStorage.fx_view=v}render();vDraw()};
+addEventListener('resize',()=>{vClose();if(!st.home)vApply()});
 $('so').onclick=()=>{st.sort={name:'date',date:'size',size:'name'}[st.sort];localStorage.fx_sort=st.sort;toast('Sorted by '+st.sort);render()};
 $('sb').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('crumbs').hidden=!q.hidden;if(!q.hidden){q.focus()}else{st.q='';q.value='';render()}};
 $('q').oninput=e=>{st.q=e.target.value;render()};
@@ -1567,7 +1600,7 @@ $('apg').onclick=async e=>{const d=e.target.closest('.ap');if(!d)return;const p=
   ['Back up APK',async()=>{toast('Backing up…');try{const r=await FX.appExport({pkg:p,dir:join(st.roots[0].path,'Download/AppBackups')});toast('Saved '+r.path.split('/').pop())}catch(x){toast('Backup failed')}}]]);f&&f()};
 // back button
 if(C.Plugins&&C.Plugins.App)C.Plugins.App.addListener('backButton',()=>{const iw=document.getElementById('iw');if(iw){if(!iw.querySelector('.iwbtn').hidden)iw.remove();return}
- if(X&&X.menu&&!$('VX').hidden)xmenuClose();else if(!$('VJ').hidden)jclose();else if(PICK&&PICK.join)joinEnd();else if(!$('VX').hidden)xclose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
+ if(!$('vopt').hidden)vClose();else if(X&&X.menu&&!$('VX').hidden)xmenuClose();else if(!$('VJ').hidden)jclose();else if(PICK&&PICK.join)joinEnd();else if(!$('VX').hidden)xclose();else if(!AP.hidden)AP.hidden=true;else if(!PEL.hidden)peClose();else if(!$('pesg').hidden)$('pesg').hidden=true;else if(!$('S').hidden)scClose();else if(!$('v').hidden)closeV();else if(st.sel.size){st.sel.clear();render()}
  else if(st.zip)zipBack()
  else if(st.home)C.Plugins.App.exitApp();else if(st.virt||st.cwd==VAULT||st.cwd=='/'||st.roots.some(r=>r.path==st.cwd))goHome();else go(parent(st.cwd))});
 setTheme(localStorage.fx_theme!='dark');
