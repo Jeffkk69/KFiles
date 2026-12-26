@@ -467,6 +467,7 @@ body.barup #hd{padding-bottom:4px}
 #VX #xcutbar .xb,#VX #xsp .xb{flex-direction:column}#VX .xpop .xb button{flex:none}
 #VX #xmu{width:300px}
 #VX #xtp{padding:6px 0}
+#VX #xsm{width:250px}#VX #xsm .xsl{padding:8px 6px;gap:8px}#VX #xsm input{min-width:0;flex:1}#VX #xspd{width:270px}.xrates{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#VX #xspd .xb{flex-direction:row}#VX #xspd .xb button{flex:1;font-size:12px;padding:10px 4px}#VX .xrates button{padding:10px;border-radius:9px}
 #xcar{position:fixed;z-index:6;border:7px solid transparent;border-bottom:0;border-top-color:#1b1f25}
 #xtp #xtc{padding:4px 8px 6px;flex-wrap:wrap}
 #xtp #xtt{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;padding:0 6px;overflow-y:auto;min-height:0}
@@ -494,10 +495,11 @@ body.barup #hd{padding-bottom:4px}
  <div class="xr xpop list" id="xshape"><button data-s="0">Off</button><button data-s="f">Free</button><button data-s="1">1:1</button><button data-s="0.5625">9:16</button><button data-s="1.7778">16:9</button><button data-s="0.8">4:5</button></div>
  <div id="xmu" class="xctx xpop" hidden></div>
  <div id="xrm" class="xpop list" hidden><button data-r="0">Original</button><button data-r="90">90° right</button><button data-r="180">Upside down</button><button data-r="270">90° left</button></div>
- <div id="xsm" class="xpop list" hidden><button data-m="0">Sound on</button><button data-m="1">Muted</button></div>
+ <div id="xsm" class="xpop list" hidden><button data-m="0">Sound on</button><button data-m="1">Muted</button><label class="xsl">Video<input id="xov" type="range" min="0" max="200" step="5"><em id="xovv"></em></label></div>
+ <div id="xspd" class="xctx xpop" hidden><div class="xrates"><button data-r="0.25">0.25×</button><button data-r="0.5">0.5×</button><button data-r="1">1×</button><button data-r="1.5">1.5×</button><button data-r="2">2×</button><button data-r="4">4×</button></div><div class="xb"><button data-w="start">Start here</button><button data-w="end">End here</button><button data-w="all">Whole video</button></div><small id="xspt"></small></div>
  <i id="xcar" hidden></i>
  <div id="xtp" class="xctx xpop" hidden><div class="xr" id="xtc"></div><div class="xr" id="xtt"><button data-tt="none">None</button><button data-tt="fade">Fade</button><button data-tt="flash">Flash</button><button data-tt="zoom">Zoom</button><button data-tt="whip">Whip</button><button data-tt="shutter">Shutter</button><button data-tt="pop">Pop</button><button data-tt="rise">Rise</button></div><label class="xsl">Length<input id="xtl" type="range" min="3" max="15" value="6"><em id="xtv"></em></label><small id="xth"></small></div></div>
- <div id="xmodes"><button data-t="cut"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z"/></svg>Cut</button><button data-t="split"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 15h8v-2H3v2zm0 4h8v-2H3v2zm0-8h8V9H3v2zm0-6v2h8V5H3zm10 0v14h8V5h-8z"/></svg>Split</button><button data-t="crop"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z"/></svg>Crop</button><button data-t="music"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>Music</button><button data-t="trans"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>Transition</button><button id="xrot" data-t="rot"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.55 5.55L11 1v3.07C7.06 4.56 4 7.92 4 12s3.05 7.44 7 7.93v-2.02c-2.84-.48-5-2.94-5-5.91s2.16-5.43 5-5.91V10l4.55-4.45zM19.93 11c-.17-1.39-.72-2.73-1.62-3.89l-1.42 1.42c.54.75.88 1.6 1.02 2.47h2.02zM13 17.9v2.02c1.39-.17 2.74-.71 3.9-1.61l-1.44-1.44c-.75.54-1.59.89-2.46 1.03zm3.89-2.42l1.42 1.41c.9-1.16 1.45-2.5 1.62-3.89h-2.02c-.14.87-.48 1.72-1.02 2.48z"/></svg>Rotate</button><button id="xmute" data-t="snd"></button></div>
+ <div id="xmodes"><button data-t="cut"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z"/></svg>Cut</button><button data-t="split"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 15h8v-2H3v2zm0 4h8v-2H3v2zm0-8h8V9H3v2zm0-6v2h8V5H3zm10 0v14h8V5h-8z"/></svg>Split</button><button data-t="crop"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z"/></svg>Crop</button><button data-t="music"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>Music</button><button data-t="trans"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>Transition</button><button data-t="speed"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>Speed</button><button id="xrot" data-t="rot"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.55 5.55L11 1v3.07C7.06 4.56 4 7.92 4 12s3.05 7.44 7 7.93v-2.02c-2.84-.48-5-2.94-5-5.91s2.16-5.43 5-5.91V10l4.55-4.45zM19.93 11c-.17-1.39-.72-2.73-1.62-3.89l-1.42 1.42c.54.75.88 1.6 1.02 2.47h2.02zM13 17.9v2.02c1.39-.17 2.74-.71 3.9-1.61l-1.44-1.44c-.75.54-1.59.89-2.46 1.03zm3.89-2.42l1.42 1.41c.9-1.16 1.45-2.5 1.62-3.89h-2.02c-.14.87-.48 1.72-1.02 2.48z"/></svg>Rotate</button><button id="xmute" data-t="snd"></button></div>
  <div id="xbusy" hidden><b id="xmsg"></b><progress id="xprog" max="100"></progress><button id="xstop">Cancel</button></div></div>
 <div id="bar" hidden></div>
 <div id="v" hidden><header><div id="vt"></div>
@@ -1605,16 +1607,16 @@ const VE=()=>(C.Plugins||{}).VideoEdit,XV=$('xv');let X=null;
 const XI={play:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>',vol:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>Sound',mute:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>Muted'};
 const xfmt=ms=>Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(1).padStart(4,'0');
 $('vcut').onclick=()=>{if(!VE())return toast('Rebuild the APK to use the video editor');const f=cur,u=url(f.path);closeV();
- X={f,d:0,mode:'cut',cuts:[],sel:-1,zoom:1,pts:[],shape:'0',box:{x:0,y:0,w:1,h:1},rot:0,mute:false,busy:false,music:null,tr:{type:'none',ms:600},ends:{type:'none',ms:600},trT:'all'};XV.muted=false;XV.volume=1;xmuApply();XV.style.opacity=0;XV.src=u;$('VX').hidden=false;$('xbusy').hidden=true;$('xname').textContent=f.name||f.path.split('/').pop();xui()};
+ X={f,d:0,mode:'cut',cuts:[],sel:-1,zoom:1,pts:[],shape:'0',box:{x:0,y:0,w:1,h:1},rot:0,mute:false,vol:100,sp:{r:1,from:0,to:null},busy:false,music:null,tr:{type:'none',ms:600},ends:{type:'none',ms:600},trT:'all'};XV.muted=false;XV.volume=1;xmuApply();XV.style.opacity=0;XV.src=u;$('VX').hidden=false;$('xbusy').hidden=true;$('xname').textContent=f.name||f.path.split('/').pop();xui()};
 XV.onloadeddata=()=>{if(X&&XV.paused&&XV.currentTime<.01){XV.addEventListener('seeked',()=>{XV.style.opacity=1},{once:true});XV.currentTime=.01}else XV.style.opacity=1};   // paint the first frame instead of the webview's play-icon placeholder
 XV.onloadedmetadata=()=>{if(!X)return;X.d=Math.round(XV.duration*1000)||0;xlayout();xstrip();xui()};
 XV.onerror=()=>{XV.style.opacity=1;if(X)toast('This video format cannot be previewed or edited')};
 XV.ontimeupdate=()=>{if(X&&X.d&&!XV.seeking&&xsk==null)xhead()};
 let xraf=0;
-XV.onplay=()=>{$('xplay').innerHTML=XI.pause;xmsync();if(!xraf)xraf=requestAnimationFrame(xtick)};
+XV.onplay=()=>{$('xplay').innerHTML=XI.pause;if(X)XV.playbackRate=xrate(XV.currentTime*1000);xmsync();if(!xraf)xraf=requestAnimationFrame(xtick)};
 XV.onpause=()=>{$('xplay').innerHTML=XI.play;XM.pause();xfx(false)};
 // while playing, jump over the cut sections so playback = the saved result
-function xtick(){xraf=0;if(!X||!X.d)return;xmtick();const t=XV.currentTime*1000;
+function xtick(){xraf=0;if(!X||!X.d)return;xmtick();const t=XV.currentTime*1000;if(XV.playbackRate!=xrate(t))XV.playbackRate=xrate(t);
  if(!XV.paused&&X.mode=='cut'&&!XV.seeking&&xsk==null){const k=X.cuts.find(k=>t>=k.a&&t<k.b-20);if(k){if(k.b>=X.d-50){XV.pause();xseek(k.a)}else xseek(k.b)}}
  if(!XV.seeking&&xsk==null)xhead();xfollow();xfx(!XV.paused);if(!XV.paused)xraf=requestAnimationFrame(xtick)}
 
@@ -1626,7 +1628,7 @@ function xfx(on){const w=$('xwrap');if(!xfxEl){xfxEl=document.createElement('i')
  const d=X.d,t=XV.currentTime*1000,parts=xplan()||[{segments:[{from:0,to:-1}]}],E=X.ends.type=='none'?null:X.ends;let a=-1,b=0,tin=null,tout=null;
  for(const pt of parts){const ss=pt.segments;for(let j=0;j<ss.length;j++){const f=ss[j].from,e=ss[j].to<0?d:ss[j].to;if(t>=f&&t<e){a=f;b=e;tin=j>0?ss[j-1].tr:E;tout=j<ss.length-1?ss[j].tr:E}}}
  if(a<0||(!tin&&!tout))return off();
- const dur=b-a,rel=t-a,hf=x=>Math.max(40,Math.min(x.ms/2,dur/2)),pi=tin?xease(1-rel/hf(tin)):0,po=tout?xease((rel-(dur-hf(tout)))/hf(tout)):0,W=XV.clientWidth,H=XV.clientHeight;
+ const dur=b-a,rel=t-a,hf=x=>Math.max(40,Math.min(x.ms*xrate(t)/2,dur/2)),pi=tin?xease(1-rel/hf(tin)):0,po=tout?xease((rel-(dur-hf(tout)))/hf(tout)):0,W=XV.clientWidth,H=XV.clientHeight;
  const arr=pi>0&&pi>=po,ty=arr?(tin&&tin.type):(tout&&tout.type),p=arr?pi:po;if(!ty||p<=0)return off();
  let tf='',col='#000',op=0;
  if(ty=='fade')op=p;
@@ -1663,7 +1665,7 @@ function xdraw(){if(!X||!X.d)return;const p=t=>t/X.d*100+'%',c=$('xcuts');c.text
  X.cuts.forEach((k,i)=>{const e=document.createElement('div');e.className='xc'+(i==X.sel?' sel':'');e.dataset.i=i;e.style.left=p(k.a);e.style.width=p(k.b-k.a);e.innerHTML='<i data-e="a"></i><i data-e="b"></i>';c.append(e)});
  $('xmk').innerHTML=X.mode=='split'?X.pts.map(t=>`<div class="xm" style="left:${p(t)}"></div>`).join(''):'';xdeco();xhead()}
 function xinfo(){if(!X)return;const cut=X.cuts.reduce((s,k)=>s+k.b-k.a,0),k=X.cuts[X.sel];
- $('xinfo').textContent=X.mode=='cut'&&X.cuts.length?'Result '+xfmt(X.d-cut):'';
+ $('xinfo').textContent=X.mode=='cut'&&X.cuts.length||X.sp.r!=1?'Result '+xfmt(xout(X.d)):'';
  $('xcs').textContent=k?xfmt(k.a)+' – '+xfmt(k.b):X.cuts.length?X.cuts.length+(X.cuts.length>1?' cuts':' cut'):'Move the line, then tap Cut here';
  $('xdel').disabled=!k}
 $('xin').onclick=e=>{if(e.target.dataset.e||window.xnoclick)return;const r=$('xin').getBoundingClientRect(),t=Math.max(0,Math.min(X.d,(e.clientX-r.left)/r.width*X.d)),c=X.mode=='cut'&&e.target.closest('.xc'),i=c?+c.dataset.i:-1;
@@ -1700,7 +1702,7 @@ function xui(){if(!X)return;const sp=X.mode=='split',tab=X.tab||X.mode;for(const
  document.querySelectorAll('#xmodes button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
  document.querySelectorAll('#xshape button').forEach(b=>b.classList.toggle('on',b.dataset.s==X.shape));
  document.querySelectorAll('#xrm button').forEach(b=>b.classList.toggle('on',+b.dataset.r==X.rot));
- document.querySelectorAll('#xsm button').forEach(b=>b.classList.toggle('on',+b.dataset.m==+X.mute));xmenuPos();
+ document.querySelectorAll('#xsm button').forEach(b=>b.classList.toggle('on',+b.dataset.m==+X.mute));$('xov').value=X.vol;$('xovv').textContent=X.vol+'%';XV.volume=Math.min(1,X.vol/100);xspDraw();xmenuPos();
  $('xmute').innerHTML=X.mute?XI.mute:XI.vol;$('xmute').classList.toggle('on',!!X.mute||tab=='snd');const k=$('xbox'),c=X.box;k.hidden=X.shape=='0';
  Object.assign(k.style,{left:c.x*100+'%',top:c.y*100+'%',width:c.w*100+'%',height:c.h*100+'%'})}
 function xlayout(){if(!X||!XV.videoWidth)return;const s=$('xstage'),W=s.clientWidth-32,H=s.clientHeight-32,k=Math.min(W/XV.videoWidth,H/XV.videoHeight),w=XV.videoWidth*k,h=XV.videoHeight*k;
@@ -1719,7 +1721,18 @@ $('xbox').onpointerdown=e=>{e.preventDefault();const el=$('xbox'),h=e.target.dat
   X.box=c;xui()};
  el.onpointerup=el.onpointercancel=()=>el.onpointermove=null};
 $('xrm').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;X.rot=+b.dataset.r;xlayout();const on=+X.shape&&document.querySelector(`#xshape button[data-s="${X.shape}"]`);if(on)on.click();else xui()};
-$('xsm').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;X.mute=XV.muted=b.dataset.m=='1';xui()};
+$('xsm').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;X.mute=XV.muted=b.dataset.m=='1';xmenuClose();xui()};
+$('xov').oninput=e=>{if(!X)return;X.vol=+e.target.value;XV.volume=Math.min(1,X.vol/100);$('xovv').textContent=X.vol+'%'};
+// speed: one rate, over the whole video or a chosen stretch
+const xrate=t=>{const s=X.sp;return t>=s.from&&(s.to==null||t<s.to)?s.r:1};
+function xspDraw(){const s=X.sp;document.querySelectorAll('#xspd [data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r==s.r));
+ $('xspt').textContent=s.from||s.to!=null?s.r+'× from '+xfmt(s.from)+' to '+(s.to==null?'the end':xfmt(s.to)):s.r+'× for the whole video. For one part, move the line, then tap Start here or End here.'}
+$('xspd').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;const s=X.sp,t=Math.round(XV.currentTime*1000),w=b.dataset.w;
+ if(b.dataset.r)s.r=+b.dataset.r;
+ else if(w=='start'){if(s.to!=null&&t>s.to-500)return toast('Start has to be before the end');s.from=t<50?0:t}
+ else if(w=='end'){if(t<s.from+500)return toast('End has to be after the start');s.to=t>X.d-50?null:t}
+ else{s.from=0;s.to=null}
+ XV.playbackRate=xrate(t);xspDraw();xinfo();xmenuPos()};
 $('xadd').onclick=()=>{const t=Math.round(XV.currentTime*1000);if(t<200||t>X.d-200||X.pts.some(p=>Math.abs(p-t)<200))return toast('Pick a point further from the ends or other splits');X.pts.push(t);X.pts.sort((a,b)=>a-b);xdraw();xui()};
 $('xclr').onclick=()=>{X.pts=[];xdraw();xui()};
 function xplan(){const{d,mode,pts,cuts}=X,seg=(from,to)=>({from,to:to>=d?-1:to});
@@ -1787,22 +1800,22 @@ $('xdc').addEventListener('pointerdown',e=>{if(e.target.closest('.xtm'))e.stopPr
 $('xdc').addEventListener('click',e=>{const m=e.target.closest('.xtm');if(!m||!X)return;e.stopPropagation();const c=m.dataset.c;
  X.trT=c=='ends'?'ends':+c;X.tab='trans';X.menu=true;xdraw();xui()});
 // editor: music tab
-function xout(t){if(X.mode!='cut')return t;let o=t;for(const k of X.cuts){if(t>=k.b)o-=k.b-k.a;else if(t>k.a)o-=t-k.a}return Math.max(0,o)}
+function xout(t){const kept=(a,b)=>b<=a?0:b-a-(X.mode=='cut'?X.cuts.reduce((n,k)=>n+Math.max(0,Math.min(b,k.b)-Math.max(a,k.a)),0):0),p=X.sp;
+ return kept(0,t)-kept(p.from,Math.min(t,p.to==null?X.d:p.to))*(1-1/p.r)}
 const xmr=m=>[m.from||0,m.to==null?X.d:m.to];
 function xmsync(){const m=X&&X.music;if(!m||XV.paused){XM.pause();return}const[a,b]=xmr(m),t=XV.currentTime*1000;if(t<a||t>b){XM.pause();return}
  const d=XM.duration;let p=(xout(t)-xout(a))/1000;if(d>0&&isFinite(d))p%=d;
  if(Math.abs(XM.currentTime-p)>.3)try{XM.currentTime=p}catch(e){}XM.play().catch(()=>{})}
 function xmtick(){const m=X&&X.music;if(!m||XV.paused)return;const[a,b]=xmr(m),t=XV.currentTime*1000,on=t>=a&&t<=b;if(on&&XM.paused)xmsync();else if(!on&&!XM.paused)XM.pause()}
-function xmuApply(){if(!X)return;xdeco();xmrg();const m=X.music;XV.volume=m?m.orig/100:1;
+function xmuApply(){if(!X)return;xdeco();xmrg();const m=X.music;XV.volume=Math.min(1,X.vol/100);
  if(!m){XM.pause();XM.removeAttribute('src');delete XM.dataset.p;return}
  if(XM.dataset.p!==m.path){XM.dataset.p=m.path;XM.src=url(m.path)}XM.volume=m.vol/100;if(!XV.paused)xmsync()}
 function xmuDraw(){if(!X)return;const m=X.music,el=$('xmu');
  if(!m){el.innerHTML='<div class="xb"><button id="xmpick">'+MI+'Choose music</button></div><small>Add a song from your phone. It plays under the video.</small>';return}
  el.innerHTML='<div class="xmn"><b></b><button id="xmpick">Change</button><button id="xmrm">Remove</button></div>'
  +'<label class="xsl">Music<input id="xmv" type="range" min="0" max="100" value="'+m.vol+'"><em id="xmvv">'+m.vol+'%</em></label>'
- +'<label class="xsl">Video sound<input id="xov" type="range" min="0" max="100" value="'+m.orig+'"><em id="xovv">'+m.orig+'%</em></label>'
  +'<div class="xb"><button id="xmst">Start here</button><button id="xmen">End here</button><button id="xmall">Whole video</button></div><small id="xmrg"></small>'
- +'<label class="xck"><input id="xmf" type="checkbox"'+(m.fade?' checked':'')+'>Fade out at the end</label>';el.querySelector('b').textContent=m.name;xmrg()}
+ +'<label class="xck"><input id="xmfi" type="checkbox"'+(m.fadeIn?' checked':'')+'>Fade in at the start</label><label class="xck"><input id="xmf" type="checkbox"'+(m.fade?' checked':'')+'>Fade out at the end</label>';el.querySelector('b').textContent=m.name;xmrg()}
 function xmrg(){const m=X&&X.music,e=$('xmrg');if(!m||!e)return;const[a,b]=xmr(m);e.textContent=(m.from||m.to!=null)?'Music plays from '+xfmt(a)+' to '+(m.to==null?'the end':xfmt(b)):'Music plays under the whole video. Move the line, then tap Start here or End here to use just a part.'}
 $('xmu').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;
  if(b.id=='xmpick')musicSheet(f=>{if(!X)return;const o=X.music||{vol:80,orig:100,fade:true,from:0,to:null};X.music={...o,path:f.path,name:f.name};xmuApply();xmuDraw()});
@@ -1813,7 +1826,7 @@ $('xmu').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;
  else if(b.id=='xmall'){m.from=0;m.to=null}else return;
  xmuApply();xmrg()};
 $('xmu').oninput=e=>{const m=X&&X.music;if(!m)return;const t=e.target;
- if(t.id=='xmv'){m.vol=+t.value;$('xmvv').textContent=m.vol+'%'}else if(t.id=='xov'){m.orig=+t.value;$('xovv').textContent=m.orig+'%'}else if(t.id=='xmf')m.fade=t.checked;xmuApply()};
+ if(t.id=='xmv'){m.vol=+t.value;$('xmvv').textContent=m.vol+'%'}else if(t.id=='xmfi')m.fadeIn=t.checked;else if(t.id=='xmf')m.fade=t.checked;xmuApply()};
 // editor: transition tab
 const XTD={none:'No transition here.',fade:'Dips to black.',flash:'Dips to white.',zoom:'Punches in and fades out, then the next clip settles from a close-up.',whip:'A fast sideways whip with motion stretch.',shutter:'Squashes to a line and opens again, like an old TV.',pop:'The clip shrinks away and the next one pops in.',rise:'The next clip rises up from below as the old one lifts away.'};
 const xtT=()=>{const J=xjoins(),T=X.trT;if(T!='all'&&T!='ends'&&!J.includes(X.cuts[T]))X.trT='all';return X.trT},
@@ -1831,7 +1844,7 @@ $('xtl').oninput=e=>{if(!X)return;const ms=+e.target.value*100,T=xtT();
  if(T=='all'){X.tr.ms=ms;X.cuts.forEach(k=>{if(k.tr)k.tr.ms=ms})}else if(T=='ends')X.ends.ms=ms;else{const k=X.cuts[T];k.tr={type:xeff(k).type,ms}}
  $('xtv').textContent=(ms/1000).toFixed(1)+'s'};
 // each bottom-row menu sits just above its button, kept inside the screen
-const XMENUS=[['xcutbar','cut'],['xsp','split'],['xshape','crop'],['xmu','music'],['xtp','trans'],['xrm','rot'],['xsm','snd']];
+const XMENUS=[['xcutbar','cut'],['xsp','split'],['xshape','crop'],['xmu','music'],['xtp','trans'],['xrm','rot'],['xsm','snd'],['xspd','speed']];
 function xmenuPos(){const m=document.querySelector('#VX .xpop:not([hidden])'),a=$('xcar');a.hidden=!m;if(!m)return;
  const b=document.querySelector(`#xmodes [data-t="${X.tab}"]`).getBoundingClientRect(),w=m.offsetWidth,c=b.left+b.width/2;
  m.style.left=Math.max(8,Math.min(innerWidth-w-8,c-w/2))+'px';m.style.bottom=(innerHeight-b.top+10)+'px';m.style.maxHeight=(b.top-18)+'px';
@@ -1839,7 +1852,7 @@ function xmenuPos(){const m=document.querySelector('#VX .xpop:not([hidden])'),a=
 function xmenuClose(){if(X&&X.menu){X.menu=false;xui()}}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.xpop,.xtm,#xmodes button,#xms'))xmenuClose()},true);
 // a single choice closes its menu (Music and Transition handle their own)
-for(const id of['xcutbar','xsp','xshape','xrm','xsm'])$(id).addEventListener('click',e=>{if(e.target.closest('button'))xmenuClose()});
+for(const id of['xcutbar','xsp','xshape','xrm'])$(id).addEventListener('click',e=>{if(e.target.closest('button'))xmenuClose()});
 addEventListener('resize',xmenuPos);
 // join: transition and music
 function jopt(){if(!J)return;const a=J.items.slice(1).map((x,i)=>jtr(i));$('jtr').value=a.every(t=>t==a[0])?a[0]||'none':'mixed';$('jmusic').textContent=J.music?'♪ '+J.music.name+'  ✕':'♪ Add music'}
@@ -1848,10 +1861,10 @@ $('jmusic').onclick=()=>{if(!J||J.busy)return;if(J.music){J.music=null;jopt();re
 $('xsave').onclick=async()=>{if(!X.d||X.busy)return;const parts=xplan(),crop=X.shape=='0'?null:X.box;
  if(!parts)return toast('Add a split point first');
  if(!parts.length)return toast('Everything is cut out');
- if(X.mode=='cut'&&!X.cuts.length&&!crop&&!X.rot&&!X.mute&&!X.music&&X.tr.type=='none'&&X.ends.type=='none'&&!X.cuts.some(k=>k.tr))return toast('Nothing has been changed yet');
+ if(X.mode=='cut'&&!X.cuts.length&&!crop&&!X.rot&&!X.mute&&!X.music&&X.vol==100&&X.sp.r==1&&X.tr.type=='none'&&X.ends.type=='none'&&!X.cuts.some(k=>k.tr))return toast('Nothing has been changed yet');
  const x=X;x.busy=true;XV.pause();$('xbusy').hidden=false;$('xmsg').textContent='Saving…';$('xprog').removeAttribute('value');
  const t=setInterval(async()=>{try{const r=await VE().progress();if(r.percent!=null)$('xprog').value=r.percent;$('xmsg').textContent=parts.length>1?`Saving clip ${Math.min(r.part,parts.length)} of ${parts.length}…`:'Saving…'}catch(e){}},500);
- try{const r=await VE().export({path:x.f.path,parts,crop,rotate:x.rot,mute:x.mute,ends:x.ends.type=='none'?null:x.ends,music:x.music?{path:x.music.path,volume:x.music.vol/100,orig:x.music.orig/100,fade:x.music.fade,from:x.music.from||0,to:x.music.to==null?-1:x.music.to}:null});toast('Saved '+r.files.join(', '));rf()}catch(e){toast((e&&e.message)||'Could not save')}
+ try{const r=await VE().export({path:x.f.path,parts,crop,rotate:x.rot,mute:x.mute,volume:x.vol/100,speed:x.sp.r==1?null:{rate:x.sp.r,from:x.sp.from,to:x.sp.to==null?-1:x.sp.to},ends:x.ends.type=='none'?null:x.ends,music:x.music?{path:x.music.path,volume:x.music.vol/100,orig:1,fade:x.music.fade,fadeIn:!!x.music.fadeIn,from:x.music.from||0,to:x.music.to==null?-1:x.music.to}:null});toast('Saved '+r.files.join(', '));rf()}catch(e){toast((e&&e.message)||'Could not save')}
  clearInterval(t);x.busy=false;$('xbusy').hidden=true};
 $('xstop').onclick=()=>VE().cancel();
 $('xgrab').onclick=async()=>{XV.pause();try{const r=await VE().frame({path:X.f.path,at:Math.round(XV.currentTime*1000)});toast('Saved '+r.file);rf()}catch(e){toast((e&&e.message)||'Could not grab the frame')}};
