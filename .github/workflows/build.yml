@@ -61,6 +61,8 @@ jobs:
           assert n, 'MainActivity not found'
           open(p, 'w').write(s)
           PY
+      - name: Add share menu entry
+        run: python3 add_share.py
       - name: Use my signing key
         env:
           KEY: ${{ secrets.SIGNING_KEY }}
