@@ -501,6 +501,10 @@ body.barup #hd{padding-bottom:4px}
 #list:not(.grid):not(.home) .ic{width:var(--li,52px);height:var(--li,52px);font-size:calc(var(--li,52px)*.6)}
 #list:not(.grid):not(.home) .it{min-width:0}#list:not(.grid):not(.home) .nm{min-width:0}
 #list:not(.grid):not(.home) .nm b{font-size:calc(16px*var(--ts,1))}#list:not(.grid):not(.home) .nm small{font-size:calc(13px*var(--ts,1))}
+#shb{position:fixed;z-index:4;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--s);color:var(--t);box-shadow:0 6px 20px #0005}
+#shb[hidden]{display:none}#shb span{flex:1;min-width:0}#shb b,#shb small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shb button{flex:none;min-height:42px;padding:0 14px;border-radius:10px;background:var(--s2);color:var(--t)}#shb #shs{background:var(--a);color:#08201c;font-weight:600}
+body.sharing #list{padding-top:76px}
 </style></head><body>
 <div id="pk" hidden><span id="pkt">Choose a file</span><button id="pkd" hidden>Select</button><button id="pkc">Cancel</button></div>
 <header id="hd"><div id="path"><div id="crumbs"></div><input id="q" placeholder="Search this folder" hidden></div>
@@ -511,6 +515,7 @@ body.barup #hd{padding-bottom:4px}
 <div id="VJ" class="tool" hidden><header><button id="jx">✕</button><b style="flex:1">Join videos</b><button id="jsave">Join</button></header><div id="jinfo"></div><div id="jopt"><label>All splices <select id="jtr"><option value="none">None</option><option value="fade">Fade</option><option value="flash">Flash</option><option value="zoom">Zoom</option><option value="whip">Whip</option><option value="shutter">Shutter</option><option value="pop">Pop</option><option value="rise">Rise</option><option value="mixed" hidden>Mixed</option></select></label><button id="jmusic">♪ Add music</button></div><div id="jl"></div>
 <div id="jbusy" hidden><b id="jmsg">Joining…</b><progress id="jprog" max="100"></progress><button id="jstop">Cancel</button></div></div>
 <div id="xms" hidden><header><button id="xmsx" class="ic" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><b style="flex:1;font-size:16px;font-weight:500">Choose music</b></header><input id="xmq" type="search" placeholder="Search songs"><div id="xml"></div></div>
+<div id="shb" hidden><span><b id="shn"></b><small>Open a folder, then save.</small></span><button id="shc">Cancel</button><button id="shs">Save here</button></div>
 <div id="vobg" hidden></div><div id="vopt" hidden></div>
 <div id="VX" hidden><header><button id="xx" class="ic" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><div class="xt"><b>Edit video</b><small id="xname"></small></div><button id="xjoin" class="ic" aria-label="Join videos"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg></button><button id="xsave">Save</button></header>
  <div id="xstage"><div id="xwrap"><video id="xv" playsinline preload="auto"></video><div id="xbox" hidden><i data-h="tl"></i><i data-h="br"></i></div></div><button id="xgrab" class="ic" aria-label="Grab frame"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></button></div>
@@ -1954,5 +1959,13 @@ function pickDone(P){P=P.filter(x=>{const f=(L._a||[]).find(y=>y.path==x);return
 $('pkc').onclick=()=>PICK&&PICK.join?joinEnd():FX.cancel&&FX.cancel();$('pkd').onclick=()=>PICK&&PICK.join?joinDone():pickDone([...st.sel]);
 if(FX.mode)FX.mode().then(m=>{if(m&&m.pick){PICK=m;$('pk').hidden=false;$('pkt').textContent=m.multi?'Choose files':'Choose a file';bar()}}).catch(()=>{});
 const ready=boot();
+// files shared to the app from elsewhere: browse to a folder, then Save here
+const SH=C.Plugins&&C.Plugins.ShareIn;
+function shDone(){$('shb').hidden=true;document.body.classList.remove('sharing')}
+async function shCheck(){if(!SH)return;try{await ready}catch(e){}try{const n=(await SH.get()).names;if(!n.length)return;$('shn').textContent=n.length==1?n[0]:n.length+' files';$('shb').hidden=false;$('shs').disabled=false;document.body.classList.add('sharing')}catch(e){}}
+$('shc').onclick=()=>{SH.clear();shDone()};
+$('shs').onclick=async()=>{if(st.home||st.virt||!st.cwd||st.cwd.startsWith(VAULT))return toast('Open a folder first');$('shs').disabled=true;toast('Saving…');
+ try{const r=await SH.save({dir:st.cwd});if(!r.saved)throw new Error('Could not save');await SH.clear();shDone();toast('Saved '+r.saved+(r.saved==1?' file':' files')+(r.failed?', '+r.failed+' failed':''));rf()}catch(e){$('shs').disabled=false;toast((e&&e.message)||'Could not save')}};
+if(SH){SH.addListener('shared',shCheck);shCheck()}
 if(A){A.addListener('appUrlOpen',e=>e&&e.url&&openExternal(e.url));A.getLaunchUrl&&A.getLaunchUrl().then(r=>r&&r.url&&openExternal(r.url)).catch(()=>{})}
 </script></body></html>
