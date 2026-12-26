@@ -469,6 +469,9 @@ body.barup #hd{padding-bottom:4px}
 #VX #xtp{padding:6px 0}
 #VX #xsm{width:250px}#VX #xsm .xsl{padding:8px 6px;gap:8px}#VX #xsm input{min-width:0;flex:1}#VX #xspd{width:270px}.xrates{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#VX #xspd .xb{flex-direction:row}#VX #xspd .xb button{flex:1;font-size:12px;padding:10px 4px}#VX .xrates button{padding:10px;border-radius:9px}
 #VX #xspt,:root.light #VX #xspt{font-size:13px;font-weight:700;color:inherit}
+.xspm{position:absolute;top:0;bottom:0;box-sizing:border-box;pointer-events:none;border:3px solid #ffb020;border-radius:6px;background:repeating-linear-gradient(115deg,#ffb02080 0 8px,#ffb02030 8px 16px)}
+.xspm.slow{border-color:#8b6cff;background:repeating-linear-gradient(115deg,#8b6cff80 0 8px,#8b6cff30 8px 16px)}
+.xspm b{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);padding:1px 7px;border-radius:8px;background:#ffb020;color:#111;font-size:12px;white-space:nowrap}.xspm.slow b{background:#8b6cff;color:#fff}
 #xcar{position:fixed;z-index:6;border:7px solid transparent;border-bottom:0;border-top-color:#1b1f25}
 #xtp #xtc{padding:4px 8px 6px;flex-wrap:wrap}
 #xtp #xtt{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;padding:0 6px;overflow-y:auto;min-height:0}
@@ -1666,7 +1669,7 @@ function xdraw(){if(!X||!X.d)return;const p=t=>t/X.d*100+'%',c=$('xcuts');c.text
  X.cuts.forEach((k,i)=>{const e=document.createElement('div');e.className='xc'+(i==X.sel?' sel':'');e.dataset.i=i;e.style.left=p(k.a);e.style.width=p(k.b-k.a);e.innerHTML='<i data-e="a"></i><i data-e="b"></i>';c.append(e)});
  $('xmk').innerHTML=X.mode=='split'?X.pts.map(t=>`<div class="xm" style="left:${p(t)}"></div>`).join(''):'';xdeco();xhead()}
 function xinfo(){if(!X)return;const cut=X.cuts.reduce((s,k)=>s+k.b-k.a,0),k=X.cuts[X.sel];
- $('xinfo').textContent=X.mode=='cut'&&X.cuts.length||X.sp.r!=1?'Result '+xfmt(xout(X.d)):'';
+ $('xinfo').textContent=X.mode=='cut'&&X.cuts.length||xsp().r!=1?'Result '+xfmt(xout(X.d)):'';
  $('xcs').textContent=k?xfmt(k.a)+' – '+xfmt(k.b):X.cuts.length?X.cuts.length+(X.cuts.length>1?' cuts':' cut'):'Move the line, then tap Cut here';
  $('xdel').disabled=!k}
 $('xin').onclick=e=>{if(e.target.dataset.e||window.xnoclick)return;const r=$('xin').getBoundingClientRect(),t=Math.max(0,Math.min(X.d,(e.clientX-r.left)/r.width*X.d)),c=X.mode=='cut'&&e.target.closest('.xc'),i=c?+c.dataset.i:-1;
@@ -1725,15 +1728,18 @@ $('xrm').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;X.rot=+
 $('xsm').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;X.mute=XV.muted=b.dataset.m=='1';xmenuClose();xui()};
 $('xov').oninput=e=>{if(!X)return;X.vol=+e.target.value;XV.volume=Math.min(1,X.vol/100);$('xovv').textContent=X.vol+'%'};
 // speed: one rate, over the whole video or a chosen stretch
-const xrate=t=>{const s=X.sp;return t>=s.from&&(s.to==null||t<s.to)?s.r:1};
-function xspDraw(){const s=X.sp;document.querySelectorAll('#xspd [data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r==s.r));
- const set={start:s.from>0,end:s.to!=null,all:!s.from&&s.to==null};document.querySelectorAll('#xspd [data-w]').forEach(b=>b.classList.toggle('on',set[b.dataset.w]));
- $('xspt').textContent=s.from||s.to!=null?s.r+'× from '+xfmt(s.from)+' to '+(s.to==null?'the end':xfmt(s.to)):s.r+'× for the whole video. For one part, move the line, then tap Start here or End here.'}
+const xsp=()=>X.sp.all||X.sp.a&&X.sp.b?X.sp:{r:1,from:0,to:null};
+const xrate=t=>{const s=xsp();return t>=s.from&&(s.to==null||t<s.to)?s.r:1};
+function xspDraw(){xdeco();const s=X.sp;document.querySelectorAll('#xspd [data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r==s.r));
+ const set={start:!!s.a,end:!!s.b,all:!!s.all};document.querySelectorAll('#xspd [data-w]').forEach(b=>b.classList.toggle('on',set[b.dataset.w]));
+ const to=s.to==null?'the end':xfmt(s.to);
+ $('xspt').textContent=s.all?s.r+'× for the whole video':s.a&&s.b?s.r+'× from '+xfmt(s.from)+' to '+to:s.a?'From '+xfmt(s.from)+': now tap End here':s.b?'To '+to+': now tap Start here':'No speed change yet. Tap Whole video, or Start here and End here.'}
 $('xspd').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;const s=X.sp,t=Math.round(XV.currentTime*1000),w=b.dataset.w;
  if(b.dataset.r)s.r=+b.dataset.r;
- else if(w=='start'){if(s.to!=null&&t>s.to-500)return toast('Start has to be before the end');s.from=t<50?0:t}
- else if(w=='end'){if(t<s.from+500)return toast('End has to be after the start');s.to=t>X.d-50?null:t}
- else{s.from=0;s.to=null}
+ else if(w=='start'){if(s.to!=null&&t>s.to-500)return toast('Start has to be before the end');s.from=t<50?0:t;s.a=true}
+ else if(w=='end'){if(t<s.from+500)return toast('End has to be after the start');s.to=t>X.d-50?null:t;s.b=true}
+ else{s.from=0;s.to=null;s.a=s.b=false}
+ if(w)s.all=w=='all';
  XV.playbackRate=xrate(t);xspDraw();xinfo();xmenuPos()};
 $('xadd').onclick=()=>{const t=Math.round(XV.currentTime*1000);if(t<200||t>X.d-200||X.pts.some(p=>Math.abs(p-t)<200))return toast('Pick a point further from the ends or other splits');X.pts.push(t);X.pts.sort((a,b)=>a-b);xdraw();xui()};
 $('xclr').onclick=()=>{X.pts=[];xdraw();xui()};
@@ -1796,13 +1802,14 @@ function xdeco(){if(!X||!X.d)return;const d=X.d,p=t=>t/d*100+'%',m=X.music,ln=$(
   xjoins().forEach(k=>{const c=X.cuts.indexOf(k),on=xeff(k).type!='none';if(on||tt)pts.push({t:(k.a+k.b)/2,c,on,sel:tt&&T===c})});
   if(X.ends.type!='none'||tt){const on=X.ends.type!='none',sel=tt&&T=='ends';pts.push({t:0,c:'ends',on,sel},{t:d,c:'ends',on,sel});if(X.mode=='split'&&on)X.pts.forEach(t=>pts.push({t,c:'ends',on,sel}))}
   h=pts.map(o=>'<div class="xtm'+(o.on?'':' off')+(o.sel?' sel':'')+'" data-c="'+o.c+'" style="left:'+p(o.t)+'">'+SPK+'</div>').join('')}
+ const sp=xsp();if(sp.r!=1){const z=sp.to==null?d:sp.to;h='<div class="xspm'+(sp.r<1?' slow':'')+'" style="left:'+p(sp.from)+';width:'+p(z-sp.from)+'"><b>'+sp.r+'×</b></div>'+h}
  $('xdc').innerHTML=h;$('xsc').classList.toggle('ln',!!m);ln.hidden=!m;
  if(m){const[a,b]=xmr(m);ln.textContent='♪ '+m.name;ln.classList.toggle('f',!!m.fade);ln.style.left=p(a);ln.style.right=(100-b/d*100)+'%';ln.style.setProperty('--fw',Math.min(1500,(b-a)/2)/Math.max(1,b-a)*100+'%')}}
 $('xdc').addEventListener('pointerdown',e=>{if(e.target.closest('.xtm'))e.stopPropagation()});
 $('xdc').addEventListener('click',e=>{const m=e.target.closest('.xtm');if(!m||!X)return;e.stopPropagation();const c=m.dataset.c;
  X.trT=c=='ends'?'ends':+c;X.tab='trans';X.menu=true;xdraw();xui()});
 // editor: music tab
-function xout(t){const kept=(a,b)=>b<=a?0:b-a-(X.mode=='cut'?X.cuts.reduce((n,k)=>n+Math.max(0,Math.min(b,k.b)-Math.max(a,k.a)),0):0),p=X.sp;
+function xout(t){const kept=(a,b)=>b<=a?0:b-a-(X.mode=='cut'?X.cuts.reduce((n,k)=>n+Math.max(0,Math.min(b,k.b)-Math.max(a,k.a)),0):0),p=xsp();
  return kept(0,t)-kept(p.from,Math.min(t,p.to==null?X.d:p.to))*(1-1/p.r)}
 const xmr=m=>[m.from||0,m.to==null?X.d:m.to];
 function xmsync(){const m=X&&X.music;if(!m||XV.paused){XM.pause();return}const[a,b]=xmr(m),t=XV.currentTime*1000;if(t<a||t>b){XM.pause();return}
@@ -1863,10 +1870,10 @@ $('jmusic').onclick=()=>{if(!J||J.busy)return;if(J.music){J.music=null;jopt();re
 $('xsave').onclick=async()=>{if(!X.d||X.busy)return;const parts=xplan(),crop=X.shape=='0'?null:X.box;
  if(!parts)return toast('Add a split point first');
  if(!parts.length)return toast('Everything is cut out');
- if(X.mode=='cut'&&!X.cuts.length&&!crop&&!X.rot&&!X.mute&&!X.music&&X.vol==100&&X.sp.r==1&&X.tr.type=='none'&&X.ends.type=='none'&&!X.cuts.some(k=>k.tr))return toast('Nothing has been changed yet');
+ if(X.mode=='cut'&&!X.cuts.length&&!crop&&!X.rot&&!X.mute&&!X.music&&X.vol==100&&xsp().r==1&&X.tr.type=='none'&&X.ends.type=='none'&&!X.cuts.some(k=>k.tr))return toast('Nothing has been changed yet');
  const x=X;x.busy=true;XV.pause();$('xbusy').hidden=false;$('xmsg').textContent='Saving…';$('xprog').removeAttribute('value');
  const t=setInterval(async()=>{try{const r=await VE().progress();if(r.percent!=null)$('xprog').value=r.percent;$('xmsg').textContent=parts.length>1?`Saving clip ${Math.min(r.part,parts.length)} of ${parts.length}…`:'Saving…'}catch(e){}},500);
- try{const r=await VE().export({path:x.f.path,parts,crop,rotate:x.rot,mute:x.mute,volume:x.vol/100,speed:x.sp.r==1?null:{rate:x.sp.r,from:x.sp.from,to:x.sp.to==null?-1:x.sp.to},ends:x.ends.type=='none'?null:x.ends,music:x.music?{path:x.music.path,volume:x.music.vol/100,orig:1,fade:x.music.fade,fadeIn:!!x.music.fadeIn,from:x.music.from||0,to:x.music.to==null?-1:x.music.to}:null});toast('Saved '+r.files.join(', '));rf()}catch(e){toast((e&&e.message)||'Could not save')}
+ try{const r=await VE().export({path:x.f.path,parts,crop,rotate:x.rot,mute:x.mute,volume:x.vol/100,speed:xsp().r==1?null:{rate:xsp().r,from:xsp().from,to:xsp().to==null?-1:xsp().to},ends:x.ends.type=='none'?null:x.ends,music:x.music?{path:x.music.path,volume:x.music.vol/100,orig:1,fade:x.music.fade,fadeIn:!!x.music.fadeIn,from:x.music.from||0,to:x.music.to==null?-1:x.music.to}:null});toast('Saved '+r.files.join(', '));rf()}catch(e){toast((e&&e.message)||'Could not save')}
  clearInterval(t);x.busy=false;$('xbusy').hidden=true};
 $('xstop').onclick=()=>VE().cancel();
 $('xgrab').onclick=async()=>{XV.pause();try{const r=await VE().frame({path:X.f.path,at:Math.round(XV.currentTime*1000)});toast('Saved '+r.file);rf()}catch(e){toast((e&&e.message)||'Could not grab the frame')}};
