@@ -490,7 +490,8 @@ body.barup #hd{padding-bottom:4px}
 .jt{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;color:var(--a)}.jt select{padding:6px 10px;border-radius:14px;background:var(--s);color:var(--t);border:1px solid var(--s2);font:inherit;font-size:13px}
 #vobg{position:fixed;inset:0;z-index:8}
 #vopt{position:fixed;z-index:9;width:280px;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:var(--s);color:var(--t);box-shadow:0 8px 30px #0007}
-#vopt[hidden],#vobg[hidden]{display:none}
+#vopt[hidden],#vopt[hidden],#vobg[hidden]{display:none}
+#vopt small{text-align:center;font-size:12px;color:var(--m)}
 #vopt button{flex:none;min-height:40px;border-radius:9px;background:var(--s2);color:var(--t)}#vopt .seg{display:flex;gap:6px}#vopt .seg button{flex:1}#vopt .seg button.on{background:var(--a);color:#08201c}
 #vopt label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:34px;flex:none}#vopt label input[type=range]{flex:1;min-width:0;accent-color:var(--a)}#vopt label em{font-style:normal;width:40px;text-align:right}#vopt .ck input{width:20px;height:20px;accent-color:var(--a)}
 #list.grid{grid-template-columns:repeat(var(--cols,4),minmax(0,1fr))}
@@ -577,8 +578,15 @@ async function go(p){st.home=0;$('q').placeholder='Search this folder';st.virt='
  st.items=r.files.map(f=>({...f,path:join(p,f.name)}));render()}
 const VDEF={gc:4,lc:1,gi:100,li:52,tx:100,gn:true,gd:false,gs:false,ld:true,ls:true};
 let VO={...VDEF};try{Object.assign(VO,JSON.parse(localStorage.fx_vopt||'{}'))}catch(e){}
+// each folder keeps its own view; folders never changed follow the default
+let FV={};try{FV=JSON.parse(localStorage.fx_fv||'{}')}catch(e){}
+const vkey=()=>st.virt?'virt:'+st.virt:st.cwd;
+function vLoad(){let d={};try{d=JSON.parse(localStorage.fx_vopt||'{}')}catch(e){}VO={...VDEF,...d,view:localStorage.fx_view=='grid'?'grid':'list',...FV[vkey()]};st.view=VO.view}
+function vStore(){localStorage.fx_fv=JSON.stringify(Object.fromEntries(Object.entries(FV).filter(([k])=>!k.startsWith(VAULT))))}   // vault folder names are never written down
+function vKeep(){VO.view=st.view;FV[vkey()]={...VO};vStore()}
 function render(){
  if(st.home)return home();
+ vLoad();
  const c=$('crumbs'),parts=st.cwd.split('/').filter(Boolean);let acc='';
  if(st.cwd.startsWith(VAULT))c.innerHTML=vcrumb();else c.innerHTML=st.virt?`<span>${esc(st.virt)}</span>`:parts.map(x=>{acc+='/'+x;return`<span data-p="${esc(acc)}"> ${esc(x)} ›</span>`}).join('');c.scrollLeft=1e5;
  let a=st.items.filter(f=>f.name.toLowerCase().includes(st.q.toLowerCase())&&(st.hid||st.virt||(st.cwd||'').startsWith(VAULT)||!f.name.startsWith('.')));
@@ -727,15 +735,15 @@ function vApply(){const l=$('list'),g=st.view=='grid',r=document.documentElement
 function vDraw(){const g=st.view=='grid',k=g?'g':'l',sl=(n,key,min,max,step,unit)=>`<label>${n}<input type="range" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${VO[key]}"><em>${VO[key]}${unit}</em></label>`,ck=(n,key)=>`<label class="ck"><input type="checkbox" data-k="${key}"${VO[key]?' checked':''}>${n}</label>`;
  $('vopt').innerHTML=`<div class="seg"><button data-v="grid"${g?' class="on"':''}>Grid</button><button data-v="list"${g?'':' class="on"'}>List</button></div>`
  +sl('Columns',k+'c',g?2:1,g?8:3,1,'')+(g?sl('Icon size','gi',40,100,5,'%'):sl('Icon size','li',28,96,4,''))+sl('Text size','tx',70,160,10,'%')
- +(g?ck('Show names','gn'):'')+ck('Show date',k+'d')+ck('Show size',k+'s')+'<button data-v="reset">Reset</button>'}
+ +(g?ck('Show names','gn'):'')+ck('Show date',k+'d')+ck('Show size',k+'s')+'<button data-v="all">Use for all folders</button><button data-v="reset">Back to default</button><small>Changes apply to this folder only.</small>'}
 function vClose(){$('vopt').hidden=$('vobg').hidden=true}
 $('vw').firstChild.textContent='▦';
-$('vw').onclick=()=>{vDraw();const m=$('vopt');m.hidden=$('vobg').hidden=false;const b=$('vw').getBoundingClientRect(),w=m.offsetWidth,c=b.left+b.width/2,x=Math.max(8,Math.min(innerWidth-w-8,c-w/2));
+$('vw').onclick=()=>{if(st.home)return toast('Open a folder first');vDraw();const m=$('vopt');m.hidden=$('vobg').hidden=false;const b=$('vw').getBoundingClientRect(),w=m.offsetWidth,c=b.left+b.width/2,x=Math.max(8,Math.min(innerWidth-w-8,c-w/2));
  m.style.left=x+'px';m.style.bottom=(innerHeight-b.top+10)+'px';m.style.maxHeight=(b.top-20)+'px'};
 $('vobg').onclick=vClose;
-$('vopt').oninput=e=>{const t=e.target,k=t.dataset.k;if(!k)return;VO[k]=t.type=='checkbox'?t.checked:+t.value;localStorage.fx_vopt=JSON.stringify(VO);
+$('vopt').oninput=e=>{const t=e.target,k=t.dataset.k;if(!k)return;VO[k]=t.type=='checkbox'?t.checked:+t.value;vKeep();
  if(t.type=='range'){t.nextElementSibling.textContent=t.value+(k=='gi'||k=='tx'?'%':'');vApply()}else render()};
-$('vopt').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(v=='reset'){VO={...VDEF};delete localStorage.fx_vopt}else{st.view=v;localStorage.fx_view=v}render();vDraw()};
+$('vopt').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(v=='reset'){delete FV[vkey()];vStore()}else if(v=='all'){VO.view=localStorage.fx_view=st.view;localStorage.fx_vopt=JSON.stringify(VO);FV={};vStore();toast('All folders now use this view')}else{st.view=v;vKeep()}render();vDraw()};
 addEventListener('resize',()=>{vClose();if(!st.home)vApply()});
 $('so').onclick=()=>{st.sort={name:'date',date:'size',size:'name'}[st.sort];localStorage.fx_sort=st.sort;toast('Sorted by '+st.sort);render()};
 $('sb').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('crumbs').hidden=!q.hidden;if(!q.hidden){q.focus()}else{st.q='';q.value='';render()}};
