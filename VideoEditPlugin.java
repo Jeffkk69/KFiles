@@ -16,12 +16,14 @@ import androidx.media3.common.Effect;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.audio.BaseAudioProcessor;
+import androidx.media3.common.audio.SonicAudioProcessor;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.effect.Crop;
 import androidx.media3.effect.MatrixTransformation;
 import androidx.media3.effect.RgbMatrix;
 import androidx.media3.effect.Presentation;
 import androidx.media3.effect.ScaleAndRotateTransformation;
+import androidx.media3.effect.SpeedChangeEffect;
 import androidx.media3.transformer.*;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
@@ -78,17 +80,19 @@ public class VideoEditPlugin extends Plugin {
             Tx ends = call.getData().has("ends") ? txOf(call.getData().optJSONObject("ends"))
                     : (global != null && global.dip() ? global : null);
             JSONObject mu = musicOf();
-            float orig = mu == null ? 1f : (float) mu.optDouble("orig", 1.0);
+            float orig = (mu == null ? 1f : (float) mu.optDouble("orig", 1.0)) * (float) call.getData().optDouble("volume", 1.0);
+            segments = withSpeed(segments, call.getData().optJSONObject("speed"), src);
 
             // length of every segment (ms), so transitions and the music know where clips end
             int n = segments.length();
-            long[] len = new long[n];
+            long[] len = new long[n], srcLen = new long[n];   // finished length and original length
             long total = 0, srcDur = -1;
             for (int i = 0; i < n; i++) {
                 JSONObject s = segments.getJSONObject(i);
                 long to = s.getLong("to");
                 if (to < 0) { if (srcDur < 0) srcDur = durMs(src); to = srcDur; }
-                len[i] = Math.max(1, to - s.getLong("from"));
+                srcLen[i] = Math.max(1, to - s.getLong("from"));
+                len[i] = Math.max(1, (long) (srcLen[i] / s.optDouble("speed", 1.0)));
                 total += len[i];
             }
 
@@ -98,8 +102,9 @@ public class VideoEditPlugin extends Plugin {
             long musicStart = -1, musicEnd = total, off = 0;
             for (int i = 0; i < n; i++) {
                 long sf = segments.getJSONObject(i).getLong("from");
-                if (musicStart < 0 && rf <= sf + len[i]) musicStart = off + Math.max(0, rf - sf);
-                if (rt >= sf) musicEnd = off + Math.min(len[i], rt - sf);
+                double sp = segments.getJSONObject(i).optDouble("speed", 1.0);
+                if (musicStart < 0 && rf <= sf + srcLen[i]) musicStart = off + (long) (Math.max(0, rf - sf) / sp);
+                if (rt >= sf) musicEnd = off + Math.min(len[i], (long) ((rt - sf) / sp));
                 off += len[i];
             }
             if (musicStart < 0) musicStart = total;
@@ -113,9 +118,18 @@ public class VideoEditPlugin extends Plugin {
                 MediaItem item = new MediaItem.Builder().setUri(Uri.fromFile(src)).setClippingConfiguration(clip.build()).build();
                 Tx tin = i > 0 ? joinTx(segments.getJSONObject(i - 1), global) : ends;
                 Tx tout = i < n - 1 ? joinTx(s, global) : ends;
+                float sp = (float) s.optDouble("speed", 1.0);
+                List<AudioProcessor> sound = audioFx(orig);
+                List<Effect> picture = new ArrayList<>(video);
+                if (sp != 1f) {
+                    SonicAudioProcessor sonic = new SonicAudioProcessor();   // changes tempo, keeps the pitch
+                    sonic.setSpeed(sp);
+                    sound.add(0, sonic);
+                    picture.add(0, new SpeedChangeEffect(sp));   // first, so transitions are timed on the new length
+                }
                 items.add(new EditedMediaItem.Builder(item)
                         .setRemoveAudio(call.getBoolean("mute", false))
-                        .setEffects(new Effects(audioFx(orig), withTransition(video, tin, tout, len[i])))
+                        .setEffects(new Effects(sound, withTransition(picture, tin, tout, len[i])))
                         .build());
             }
 
@@ -230,6 +244,36 @@ public class VideoEditPlugin extends Plugin {
 
     // ---------------------------------------------------------------- music
 
+    /** Cuts the segments at the edges of the speed range and marks the pieces inside it. */
+    private static JSONArray withSpeed(JSONArray segments, JSONObject speed, File src) throws Exception {
+        if (speed == null) return segments;
+        double rate = Math.max(0.25, Math.min(4.0, speed.optDouble("rate", 1.0)));
+        if (rate == 1.0) return segments;
+        long a = speed.optLong("from", 0), b = speed.optLong("to", -1);
+        if (b < 0) b = Long.MAX_VALUE;
+        JSONArray out = new JSONArray();
+        long dur = -1;
+        for (int i = 0; i < segments.length(); i++) {
+            JSONObject s = segments.getJSONObject(i);
+            long from = s.getLong("from"), to = s.getLong("to");
+            if (to < 0) { if (dur < 0) dur = durMs(src); to = dur; }
+            List<Long> at = new ArrayList<>();
+            at.add(from);
+            if (a > from + 50 && a < to - 50) at.add(a);
+            if (b > from + 50 && b < to - 50) at.add(b);
+            at.add(to);
+            for (int k = 0; k + 1 < at.size(); k++) {
+                JSONObject p = new JSONObject().put("from", (long) at.get(k)).put("to", (long) at.get(k + 1));
+                long mid = (at.get(k) + at.get(k + 1)) / 2;
+                if (mid >= a && mid < b) p.put("speed", rate);
+                if (k + 2 < at.size()) p.put("tr", new JSONObject().put("type", "none"));   // not a real cut
+                else if (s.has("tr")) p.put("tr", s.get("tr"));
+                out.put(p);
+            }
+        }
+        return out;
+    }
+
     /** The "music" option from the call, or null when there is none. */
     private JSONObject musicOf() {
         JSONObject m = call.getData().optJSONObject("music");
@@ -250,7 +294,7 @@ public class VideoEditPlugin extends Plugin {
 
     private List<AudioProcessor> audioFx(float orig) {
         List<AudioProcessor> l = new ArrayList<>();
-        if (orig < 0.999f) l.add(new AudioGain(Math.max(0f, orig), 0, 0, 0));
+        if (Math.abs(orig - 1f) > 0.001f) l.add(new AudioGain(Math.max(0f, orig), 0, 0, 0));
         return l;
     }
 
@@ -283,7 +327,12 @@ public class VideoEditPlugin extends Plugin {
             List<AudioProcessor> fx = new ArrayList<>();
             long fadeUs = last && fade ? Math.min(1_500_000L, take * 500L) : 0;
             long delayUs = songs.isEmpty() ? start * 1000L : 0;   // the song begins 'start' into the video
-            if (vol < 0.999f || fadeUs > 0 || delayUs > 0) fx.add(new AudioGain(vol, take * 1000L - fadeUs, fadeUs, delayUs));
+            long inUs = songs.isEmpty() && mu.optBoolean("fadeIn", false) ? Math.min(1_500_000L, take * 500L) : 0;
+            if (vol < 0.999f || fadeUs > 0 || delayUs > 0 || inUs > 0) {
+                AudioGain gain = new AudioGain(vol, take * 1000L - fadeUs, fadeUs, delayUs);
+                gain.fadeInUs = inUs;
+                fx.add(gain);
+            }
             songs.add(new EditedMediaItem.Builder(item).setRemoveVideo(true)
                     .setEffects(new Effects(fx, new ArrayList<Effect>())).build());
             left -= take;
@@ -298,6 +347,7 @@ public class VideoEditPlugin extends Plugin {
         private final long fadeStartUs, fadeLenUs, delayUs;
         private int rate = 44100, channels = 2, encoding = C.ENCODING_PCM_16BIT;
         private long frames, delayLeft;
+        long fadeInUs;
 
         AudioGain(float gain, long fadeStartUs, long fadeLenUs, long delayUs) {
             this.gain = gain;
@@ -334,6 +384,7 @@ public class VideoEditPlugin extends Plugin {
             ByteBuffer out = replaceOutputBuffer(size);
             while (in.remaining() >= frameBytes) {
                 float g = gain;
+                if (fadeInUs > 0) g *= Math.min(1f, (float) (frames * 1_000_000L / rate) / fadeInUs);
                 if (fadeLenUs > 0) {
                     long us = frames * 1_000_000L / rate;
                     if (us >= fadeStartUs) g *= Math.max(0f, 1f - (float) (us - fadeStartUs) / fadeLenUs);
