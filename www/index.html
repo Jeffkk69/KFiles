@@ -468,6 +468,7 @@ body.barup #hd{padding-bottom:4px}
 #VX #xmu{width:300px}
 #VX #xtp{padding:6px 0}
 #VX #xsm{width:250px}#VX #xsm .xsl{padding:8px 6px;gap:8px}#VX #xsm input{min-width:0;flex:1}#VX #xspd{width:270px}.xrates{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#VX #xspd .xb{flex-direction:row}#VX #xspd .xb button{flex:1;font-size:12px;padding:10px 4px}#VX .xrates button{padding:10px;border-radius:9px}
+#VX #xspt,:root.light #VX #xspt{font-size:13px;font-weight:700;color:inherit}
 #xcar{position:fixed;z-index:6;border:7px solid transparent;border-bottom:0;border-top-color:#1b1f25}
 #xtp #xtc{padding:4px 8px 6px;flex-wrap:wrap}
 #xtp #xtt{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;padding:0 6px;overflow-y:auto;min-height:0}
@@ -1726,6 +1727,7 @@ $('xov').oninput=e=>{if(!X)return;X.vol=+e.target.value;XV.volume=Math.min(1,X.v
 // speed: one rate, over the whole video or a chosen stretch
 const xrate=t=>{const s=X.sp;return t>=s.from&&(s.to==null||t<s.to)?s.r:1};
 function xspDraw(){const s=X.sp;document.querySelectorAll('#xspd [data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r==s.r));
+ const set={start:s.from>0,end:s.to!=null,all:!s.from&&s.to==null};document.querySelectorAll('#xspd [data-w]').forEach(b=>b.classList.toggle('on',set[b.dataset.w]));
  $('xspt').textContent=s.from||s.to!=null?s.r+'× from '+xfmt(s.from)+' to '+(s.to==null?'the end':xfmt(s.to)):s.r+'× for the whole video. For one part, move the line, then tap Start here or End here.'}
 $('xspd').onclick=e=>{const b=e.target.closest('button');if(!b||!X)return;const s=X.sp,t=Math.round(XV.currentTime*1000),w=b.dataset.w;
  if(b.dataset.r)s.r=+b.dataset.r;
